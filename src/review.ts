@@ -29,6 +29,7 @@ export interface HistoryItem {
 
 export const DELETED = '\0deleted';
 const HISTORY_LIMIT = 100;
+const INTERRUPT_TAIL_MS = 1500; // a hook of a stopped turn may still mark the turn this long after the Stop
 const EMPTY_GRACE_MS = 10 * 60_000; // an empty review that never landed (permission prompt) waits this long
 
 export function cfg<T>(name: string, fallback: T): T {
@@ -243,9 +244,32 @@ export class ReviewManager implements vscode.Disposable {
     if (this.shown !== this.computeShown()) this.refresh(false);
   }
 
+  /** When the user stopped a chat's turn (ms), by session; '' = a chat whose session is not known. */
+  private readonly interrupted = new Map<string, number>();
+
+  /**
+   * The user pressed Stop in the Claude Code panel (from the official extension's log): no Stop hook fires for
+   * that, so the turn is ended here. Without a session it is the chat on screen (Stop is pressed in it).
+   */
+  interruptTurn(sessionId?: string, at = Date.now()): void {
+    const session = sessionId ?? this.shown ?? '';
+    this.interrupted.set(session, at);
+    for (const s of this.stores)
+      for (const t of S.turns(s)) if (t.ts <= at && (!session || t.sessionId === session)) S.endTurn(s, t.sessionId);
+    if (this.working !== this.computeWorking()) this.refresh(false);
+  }
+
   private computeWorking(): boolean {
-    const last = Math.max(0, ...this.stores.map((s) => S.lastTurnActivity(s)));
-    return last > 0 && Date.now() - last < S.TURN_STALE_MS;
+    const now = Date.now();
+    return this.stores.some((s) =>
+      S.turns(s).some((t) => {
+        if (now - t.ts >= S.TURN_STALE_MS) return false;
+        const at = Math.max(this.interrupted.get(t.sessionId) ?? 0, this.interrupted.get('') ?? 0);
+        // A hook of the stopped turn may still write its marker a moment after the Stop; a prompt sent after
+        // the Stop (a queued message goes out at once) is a new turn.
+        return !(t.ts <= at + INTERRUPT_TAIL_MS && S.lastPromptAt(s, t.sessionId) <= at);
+      })
+    );
   }
 
   refresh(recomputeStores: boolean): void {

@@ -476,19 +476,24 @@ export function endTurn(storeDir: string, sessionId: string): void {
   rm(turnPath(storeDir, sessionId));
 }
 
-/** Newest turn activity (ms) of any session in this store, or 0. */
-export function lastTurnActivity(storeDir: string): number {
+/** The turns in progress in this store: each session with the time of its last activity (ms). */
+export function turns(storeDir: string): { sessionId: string; ts: number }[] {
   const dir = path.join(storeDir, 'turns');
-  let best = 0;
+  const out: { sessionId: string; ts: number }[] = [];
   try {
     for (const f of fs.readdirSync(dir)) {
-      const t = readJson<{ ts: number }>(path.join(dir, f));
-      if (t && typeof t.ts === 'number' && t.ts > best) best = t.ts;
+      const t = readJson<{ sessionId?: string; ts: number }>(path.join(dir, f));
+      if (t && typeof t.ts === 'number') out.push({ sessionId: String(t.sessionId ?? ''), ts: t.ts });
     }
   } catch {
     /* none */
   }
-  return best;
+  return out;
+}
+
+/** Newest turn activity (ms) of any session in this store, or 0. */
+export function lastTurnActivity(storeDir: string): number {
+  return Math.max(0, ...turns(storeDir).map((t) => t.ts));
 }
 
 // ---------- activity ----------
@@ -685,6 +690,13 @@ export function beginStep(storeDir: string, sessionId: string, prompt: string, n
 export function shareStep(storeDir: string, sessionId: string, turnId: string, prompt: string): void {
   ensureStore(storeDir);
   writeJsonAtomic(statePath(storeDir, sessionId), { turnId, prompt: cleanPrompt(prompt) || NO_PROMPT });
+}
+
+/** When this session's last prompt was sent (ms), from its current step; 0 when it has none here. */
+export function lastPromptAt(storeDir: string, sessionId: string): number {
+  const st = readJson<{ turnId?: string }>(statePath(storeDir, sessionId));
+  const n = st && typeof st.turnId === 'string' && /^t\d+$/.test(st.turnId) ? Number(st.turnId.slice(1)) : 0;
+  return Number.isFinite(n) ? n : 0;
 }
 
 export function currentStep(storeDir: string, sessionId: string): string {

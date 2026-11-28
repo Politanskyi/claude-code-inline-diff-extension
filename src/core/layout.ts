@@ -166,13 +166,27 @@ export class ChatLogReader {
   private lastResume: string | null = null;
   private resumed = false;
   private rest = '';
+  /**
+   * Chats the user stopped (Stop in the panel) in the text fed last: the session (null when it is not known) and
+   * the time the log gives for it (ms; null when the line has none).
+   */
+  interrupts: { sessionId: string | null; at: number | null }[] = [];
 
   /** Feeds new log text; returns the session the panel was attached to last in it (if that is known). */
   feed(text: string): string | undefined {
     const lines = (this.rest + text).split('\n');
     this.rest = lines.pop() || '';
     let shown: string | undefined;
+    this.interrupts = [];
     for (const line of lines) {
+      const stop = /"type":"interrupt_claude","channelId":"([\w-]+)"/.exec(line);
+      if (stop) {
+        // The line starts with the local time: "2026-11-28 22:05:07.475 [info] …".
+        const time = /^(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d\.\d{3})/.exec(line);
+        const at = time ? new Date(time[1] + 'T' + time[2]).getTime() : NaN;
+        this.interrupts.push({ sessionId: this.channels.get(stop[1]) ?? null, at: Number.isFinite(at) ? at : null });
+        continue;
+      }
       let m = /"type":"launch_claude","channelId":"([\w-]+)"/.exec(line);
       if (m) {
         this.lastLaunch = m[1];

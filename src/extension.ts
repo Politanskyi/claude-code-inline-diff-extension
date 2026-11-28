@@ -1010,6 +1010,12 @@ function watchClaudeLog(): void {
       }
       pos = size;
       const shown = reader.feed(buf.toString('utf8'));
+      // Stop in the panel fires no Stop hook: the turn would count as running until it goes stale.
+      if (live)
+        for (const s of reader.interrupts) {
+          log.info('Claude was stopped in the panel' + (s.sessionId ? ' (chat ' + s.sessionId.slice(0, 8) + ')' : ''));
+          review.interruptTurn(s.sessionId ?? undefined, s.at ?? undefined);
+        }
       if (live && shown === NEW_CHAT) {
         log.info('Claude Code panel shows a new chat');
         review.confirmNewChat();

@@ -483,6 +483,9 @@ describe('hook: Claude turn (UserPromptSubmit … Stop)', () => {
     handle({ session_id: 'sess-1', cwd: sb.project, hook_event_name: 'UserPromptSubmit', prompt: 'go' }, ctx());
     const t1 = S.lastTurnActivity(store);
     expect(t1).toBeGreaterThan(0);
+    expect(S.turns(store)).toEqual([{ sessionId: 'sess-1', ts: t1 }]);
+    expect(S.lastPromptAt(store, 'sess-1')).toBeGreaterThanOrEqual(t1);
+    expect(S.lastPromptAt(store, 'other')).toBe(0);
     sb.write('a.ts', 'v1');
     claudeEdit('a.ts', 'v2');
     expect(S.lastTurnActivity(store)).toBeGreaterThan(t1);

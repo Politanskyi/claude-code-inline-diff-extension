@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.0
+- Fix: after Claude was stopped with the Stop button of the Claude Code panel, Undo All / Keep All stayed hidden in the Claude Changes list for up to three minutes (Claude Code runs no Stop hook on a manual stop, so the turn still counted as running). The stop is now read from the official extension's log and the buttons are back at once.
+
 ## 0.3.9
 - Fix (Windows without Node.js): the hook command was written in cmd syntax, which Git Bash — the shell Claude Code runs hooks in on Windows — does not understand: the editor itself was started instead of the hook, and nothing showed inline. The command now uses shell syntax, an old one is replaced on start, and Set Up warns when Node.js is missing. With Node.js installed nothing changes.
 - Checked on a Windows runner: the installed hook command in Git Bash, PowerShell and cmd (paths with spaces too), and the whole e2e suite in VS Code on Windows.

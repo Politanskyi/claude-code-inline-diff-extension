@@ -85,6 +85,19 @@ describe("official extension's log", () => {
     expect(r.feed(launch('b2') + resumed(B) + attach('b2') + attach('a1'))).toBe(A);
   });
 
+  it('reports a Stop pressed in the panel with the chat it was pressed in', () => {
+    const stop = (c: string) =>
+      `2026-11-28 22:05:07.475 [info] Received message from webview: {"type":"interrupt_claude","channelId":"${c}"}\n`;
+    const r = new ChatLogReader();
+    r.feed(launch('a1') + resumed(A) + attach('a1') + stop('a1') + stop('zz'));
+    expect(r.interrupts).toEqual([
+      { sessionId: A, at: new Date(2026, 10, 28, 22, 5, 7, 475).getTime() },
+      { sessionId: null, at: new Date(2026, 10, 28, 22, 5, 7, 475).getTime() },
+    ]);
+    r.feed('unrelated line\n');
+    expect(r.interrupts).toEqual([]);
+  });
+
   it('does not take a new chat for the next resumed one, and waits for whole lines', () => {
     const r = new ChatLogReader();
     expect(r.feed(launch('n1', false) + attach('n1'))).toBe(NEW_CHAT);
