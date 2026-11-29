@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.3
+- Fix: after an editor was split (or its group moved), the red removed blocks of the editor that was there before went blank: the space stayed, the removed lines were gone until the file was reopened. The blocks are now checked after every layout change and drawn again when they have lost their content (about a second later).
+- The mouse wheel over a removed block also scrolls an editor that is not the active one (another group of a split).
+
 ## 0.4.2
 - Fix: the mouse wheel (or trackpad) did nothing while the pointer was over a red removed block: the editor did not scroll until the pointer left the block. The block now hands the wheel to the editor, which scrolls by lines, through the block as well.
 

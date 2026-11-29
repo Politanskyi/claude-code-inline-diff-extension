@@ -67,8 +67,9 @@ export class Renderer implements vscode.Disposable {
       this.removedHint,
       this.removedRuler,
       review.onDidChange(() => this.schedule()),
-      vscode.window.onDidChangeVisibleTextEditors(() => this.schedule(0)),
-      vscode.window.tabGroups.onDidChangeTabs(() => this.schedule(0)),
+      vscode.window.onDidChangeVisibleTextEditors(() => this.layoutChanged()),
+      vscode.window.tabGroups.onDidChangeTabs(() => this.layoutChanged()),
+      vscode.window.tabGroups.onDidChangeTabGroups(() => this.layoutChanged()),
       vscode.window.onDidChangeTextEditorVisibleRanges(() => this.schedule(120)),
       vscode.window.onDidChangeTextEditorSelection((e) => {
         this.interaction.set(e.textEditor.document.uri.toString(), e.selections[0].active.line);
@@ -105,6 +106,15 @@ export class Renderer implements vscode.Disposable {
   useInsets(): boolean {
     const mode = cfg<string>('deletedLines.renderer', 'auto');
     return mode !== 'decoration' && this.insets.available();
+  }
+
+  private verifyTimer: NodeJS.Timeout | undefined;
+
+  /** Editors were opened, closed, split or moved: draw, then check that the insets drawn before are still there. */
+  private layoutChanged(): void {
+    this.schedule(0);
+    if (this.verifyTimer) clearTimeout(this.verifyTimer);
+    this.verifyTimer = setTimeout(() => this.insets.verify(() => this.schedule(0)), 400);
   }
 
   schedule(delay = 40): void {

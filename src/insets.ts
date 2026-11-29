@@ -74,6 +74,10 @@ interface Live {
   inset: WebviewEditorInset;
   sig: string;
   disposed: boolean;
+  /** The inset's page ran its script (it says so once loaded). */
+  ready: boolean;
+  /** Number of the last ping it answered (see InsetManager.verify). */
+  pong: number;
 }
 
 function esc(s: string): string {
@@ -187,12 +191,15 @@ body{font-family:${ff};font-size:${m.fontSize}px;font-weight:${m.fontWeight};tab
 <script nonce="${nonce}">
 const vs=acquireVsCodeApi();
 document.querySelectorAll('button').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();vs.postMessage({a:b.dataset.a})}));
+// Alive: the extension asks after the editor layout changed (a moved editor can leave the inset's frame empty).
+window.addEventListener('message',e=>{if(e.data&&e.data.a==='ping')vs.postMessage({a:'pong',n:e.data.n})});
+vs.postMessage({a:'ready'});
 // The editor does not scroll when the wheel turns over an inset (it never listens to the inset's webview), so
 // the wheel is handed to the extension: once per frame, in pixels.
-(()=>{let dy=0,queued=false;
-window.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)return;
+(()=>{let dy=0,alt=false,queued=false;
+window.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)return;alt=alt||e.altKey;
 dy+=e.deltaMode===1?e.deltaY*${m.lineHeight}:e.deltaMode===2?e.deltaY*${m.lineHeight}*20:e.deltaY;
-if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;const d=dy;dy=0;if(d)vs.postMessage({a:'wheel',dy:d})});},{passive:true});})();
+if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;const d=dy,f=alt;dy=0;alt=false;if(d)vs.postMessage({a:'wheel',dy:d,alt:f})});},{passive:true});})();
 ${
   t
     ? `// Right-aligned like Cursor's pill, at the right edge of what is visible. The inset is as wide as the
@@ -260,10 +267,12 @@ export class InsetManager implements vscode.Disposable {
       }
       try {
         const inset = create(editor, b.afterLine, height, { enableScripts: true, localResourceRoots: [] });
-        const live: Live = { inset, sig, disposed: false };
+        const live: Live = { inset, sig, disposed: false, ready: false, pong: 0 };
         inset.onDidDispose(() => (live.disposed = true));
-        inset.webview.onDidReceiveMessage((msg: { a?: string; dy?: number }) => {
-          if (msg?.a === 'wheel') this.wheel(editor, Number(msg.dy) || 0, m.lineHeight);
+        inset.webview.onDidReceiveMessage((msg: { a?: string; dy?: number; n?: number; alt?: boolean }) => {
+          if (msg?.a === 'ready') live.ready = true;
+          else if (msg?.a === 'pong') live.pong = Math.max(live.pong, Number(msg.n) || 0);
+          else if (msg?.a === 'wheel') this.wheel(editor, Number(msg.dy) || 0, m.lineHeight, !!msg.alt);
           else if (msg?.a === 'accept') this.actions.accept(b.ref);
           else if (msg?.a === 'reject') this.actions.reject(b.ref);
           else if (msg?.a === 'next') this.actions.navigate(b.ref, 1);
@@ -282,16 +291,50 @@ export class InsetManager implements vscode.Disposable {
     else this.live.delete(editor);
   }
 
+  private pings = 0;
+
+  /**
+   * Asks every inset that had loaded whether its page is still there, and drops the ones that do not answer;
+   * `redraw` is then called so they are created again. When the editor layout changes (a split, a group moved)
+   * the workbench can move an editor's DOM, which reloads the inset's frame and leaves it empty: the zone keeps
+   * its height, the removed lines are gone, and nothing tells the extension.
+   */
+  verify(redraw: () => void): void {
+    const n = ++this.pings;
+    const asked: Live[] = [];
+    for (const m of this.live.values())
+      for (const l of m.values())
+        if (!l.disposed && l.ready) {
+          asked.push(l);
+          void l.inset.webview.postMessage({ a: 'ping', n });
+        }
+    if (!asked.length) return;
+    setTimeout(() => {
+      const dead = asked.filter((l) => !l.disposed && l.pong < n);
+      if (!dead.length) return;
+      this.log.info(`${dead.length} inset block(s) lost their content after a layout change: drawn again`);
+      for (const l of dead) l.inset.dispose();
+      for (const [ed, m] of this.live) {
+        for (const [sig, l] of m) if (dead.includes(l)) m.delete(sig);
+        if (!m.size) this.live.delete(ed);
+      }
+      redraw();
+    }, 700);
+  }
+
   private scroll = new WeakMap<vscode.TextEditor, { rest: number; top: number; at: number }>();
 
   /**
    * The wheel turned over an inset: scrolls that editor by as many lines as the pixels make (the API has no
    * scrolling by pixels; the rest is kept for the next event).
    */
-  private wheel(editor: vscode.TextEditor, dy: number, lineHeight: number): void {
+  private wheel(editor: vscode.TextEditor, dy: number, lineHeight: number, alt: boolean): void {
     const s = this.scroll.get(editor) ?? { rest: 0, top: -1, at: 0 };
     this.scroll.set(editor, s);
-    s.rest += dy;
+    // The editor's own wheel settings: its sensitivity, and Alt for fast scrolling.
+    const ec = vscode.workspace.getConfiguration('editor', editor.document);
+    const speed = (ec.get<number>('mouseWheelScrollSensitivity', 1) || 1) * (alt ? ec.get<number>('fastScrollSensitivity', 5) || 5 : 1);
+    s.rest += dy * speed;
     const lines = Math.trunc(s.rest / Math.max(1, lineHeight));
     if (!lines) return;
     s.rest -= lines * lineHeight;
@@ -306,8 +349,7 @@ export class InsetManager implements vscode.Disposable {
       return;
     }
     // Another editor group: reveal a line at the top. The editor reports its new visible range a moment later, so
-    // within a burst the line asked for last is the one to count from; and it keeps `cursorSurroundingLines`
-    // lines above a line revealed at the top, so that many are added.
+    // within a burst the line asked for last is the one to count from.
     const shown = editor.visibleRanges[0]?.start.line;
     if (shown === undefined) return;
     const now = Date.now();
@@ -316,8 +358,25 @@ export class InsetManager implements vscode.Disposable {
     s.top = top;
     s.at = now;
     if (top === shown) return;
-    const pad = Math.max(0, vscode.workspace.getConfiguration('editor', editor.document).get<number>('cursorSurroundingLines', 0));
-    const line = Math.min(top + pad, editor.document.lineCount - 1);
+    this.revealTop(editor, top);
+    // The editor keeps some lines above a line revealed at the top (sticky scroll, cursorSurroundingLines), how
+    // many is its own business: once the burst is over, see where it landed, remember the difference and put it right.
+    const at = s.at;
+    setTimeout(() => {
+      const landed = editor.visibleRanges[0]?.start.line;
+      const last = editor.visibleRanges[editor.visibleRanges.length - 1]?.end.line;
+      if (s.at !== at || landed === undefined || landed === top) return;
+      if (landed === 0 || last === editor.document.lineCount - 1) return; // the end of the file, not the padding
+      this.revealPad = Math.min(Math.max(0, this.revealPad + top - landed), 40);
+      this.revealTop(editor, top);
+    }, 300);
+  }
+
+  /** Lines the editor keeps above a line revealed at the top, as measured (see wheel). */
+  private revealPad = 0;
+
+  private revealTop(editor: vscode.TextEditor, top: number): void {
+    const line = Math.min(top + this.revealPad, editor.document.lineCount - 1);
     editor.revealRange(new vscode.Range(line, 0, line, 0), vscode.TextEditorRevealType.AtTop);
   }
 
