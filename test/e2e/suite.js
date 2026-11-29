@@ -282,6 +282,23 @@ test('a new file created by Claude: Undo of its only change (the pill) removes i
   await vscode.commands.executeCommand('claudeInlineDiff.acceptFile', vscode.Uri.file(abs));
 });
 
+test('a new file created by Claude: Keep of its only change (the pill) finishes the review; undo brings it back', async () => {
+  const abs = claudeWrite('src/new-keep.ts', 'export const kept = 1;\n', 'Write');
+  const find = () => api.review.pendingKeys().find((k) => k.endsWith('new-keep.ts'));
+  await until(() => !!find(), 'new file pending');
+  const key = find();
+  await vscode.window.showTextDocument(vscode.Uri.file(abs));
+  const [h] = api.review.hunks(key);
+  assert.ok(await api.review.acceptHunk({ key, aStart: h.aStart, bStart: h.bStart }));
+  assert.ok(fs.existsSync(abs), 'file stays');
+  assert.ok(!api.review.entries.has(key) && !find(), 'no longer under review');
+  await vscode.commands.executeCommand('claudeInlineDiff.undo');
+  assert.ok(!!find(), 'undo puts the review back');
+  const [again] = api.review.hunks(key);
+  assert.ok(await api.review.acceptHunk({ key, aStart: again.aStart, bStart: again.bStart }));
+  assert.ok(!find(), 'kept again');
+});
+
 test('a Bash edit (sed) is detected via git', async () => {
   const git = (...a) => execFileSync('git', a, { cwd: WS, stdio: 'pipe' });
   fs.rmSync(path.join(WS, '.git'), { recursive: true, force: true });

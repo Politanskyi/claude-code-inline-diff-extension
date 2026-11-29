@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.1
+- Fix: **Keep** on the pill (or Cmd/Ctrl+Y) did nothing visible in a file Claude had created: the file stayed green and under review however often it was pressed (Keep File worked). A created file is one change, so keeping it now finishes the file's review, and Undo of that Keep brings it back.
+
 ## 0.4.0
 - Fix: after Claude was stopped with the Stop button of the Claude Code panel, Undo All / Keep All stayed hidden in the Claude Changes list for up to three minutes (Claude Code runs no Stop hook on a manual stop, so the turn still counted as running). The stop is now read from the official extension's log and the buttons are back at once.
 

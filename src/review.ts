@@ -690,15 +690,23 @@ export class ReviewManager implements vscode.Disposable {
     const h = this.resolveHunk(ref);
     if (!e || !h) return false;
     const before = this.snapshot(ref.key);
-    // A created file is one change: keeping it makes the whole text the baseline (line maths would add an EOL).
-    e.content = e.existed ? M.acceptHunkInBaseline(e.content, h, this.eolFor(ref.key)) : (this.currentText(ref.key) ?? '');
+    const history = (): void =>
+      this.pushHistory({
+        kind: 'accept',
+        label: 'Keep change',
+        files: [{ key: e.key, path: e.path, entryBefore: before, textBefore: null, textAfter: null }],
+      });
+    // A created file is one change (all of it, whatever the baseline says): keeping it is keeping the file.
+    if (!e.existed) {
+      history();
+      this.dropEntry(e);
+      this.fireChange();
+      return true;
+    }
+    e.content = M.acceptHunkInBaseline(e.content, h, this.eolFor(ref.key));
     if (e.regions) e.regions = acceptInRegions(e.regions, h);
     this.safeWrite(e);
-    this.pushHistory({
-      kind: 'accept',
-      label: 'Keep change',
-      files: [{ key: e.key, path: e.path, entryBefore: before, textBefore: null, textAfter: null }],
-    });
+    history();
     this.finish(e.key);
     return true;
   }
