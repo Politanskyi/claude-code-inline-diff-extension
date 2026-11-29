@@ -57,6 +57,8 @@ Extension id: **`inlinediff.claude-inline-diff`** (needed in `~/.cursor/argv.jso
 - `TextDocument.isDirty` is not reliable inside onDidChangeTextDocument; Claude's disk write is detected by
   "document text == file on disk" instead (review.ts `matchesDisk`).
 - Never `await` a non-modal notification inside a command (it blocks until dismissed; hung the e2e).
+- The editor never listens to the wheel of an inset's webview (`MainThreadEditorInsets` does not hook `onDidWheel`, read in Cursor 3.32's source), so the wheel did nothing over a removed block. The inset posts the wheel once per frame in pixels and `InsetManager.wheel` scrolls: the `editorScroll` command by `wrappedLine` for the active editor (exact, goes through the zone line by line; checked live), `revealRange` AtTop for an editor in another group (adds `cursorSurroundingLines`, which the editor keeps above a line revealed at the top). No API scrolls by pixels, so it moves in whole lines; horizontal wheel is not handed over.
+- Seen live, not looked into: with the same file in two editor groups, the removed block of the group that is not active stayed blank (the zone's space is there).
 - Insets do not scroll horizontally with the editor; the pill stays right-aligned in the visible part.
 - Minimap: stable decoration API has no minimap colour; only the overview ruler (scrollbar) is marked.
 

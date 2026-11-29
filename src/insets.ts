@@ -187,6 +187,12 @@ body{font-family:${ff};font-size:${m.fontSize}px;font-weight:${m.fontWeight};tab
 <script nonce="${nonce}">
 const vs=acquireVsCodeApi();
 document.querySelectorAll('button').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();vs.postMessage({a:b.dataset.a})}));
+// The editor does not scroll when the wheel turns over an inset (it never listens to the inset's webview), so
+// the wheel is handed to the extension: once per frame, in pixels.
+(()=>{let dy=0,queued=false;
+window.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)return;
+dy+=e.deltaMode===1?e.deltaY*${m.lineHeight}:e.deltaMode===2?e.deltaY*${m.lineHeight}*20:e.deltaY;
+if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;const d=dy;dy=0;if(d)vs.postMessage({a:'wheel',dy:d})});},{passive:true});})();
 ${
   t
     ? `// Right-aligned like Cursor's pill, at the right edge of what is visible. The inset is as wide as the
@@ -256,8 +262,9 @@ export class InsetManager implements vscode.Disposable {
         const inset = create(editor, b.afterLine, height, { enableScripts: true, localResourceRoots: [] });
         const live: Live = { inset, sig, disposed: false };
         inset.onDidDispose(() => (live.disposed = true));
-        inset.webview.onDidReceiveMessage((msg: { a?: string }) => {
-          if (msg?.a === 'accept') this.actions.accept(b.ref);
+        inset.webview.onDidReceiveMessage((msg: { a?: string; dy?: number }) => {
+          if (msg?.a === 'wheel') this.wheel(editor, Number(msg.dy) || 0, m.lineHeight);
+          else if (msg?.a === 'accept') this.actions.accept(b.ref);
           else if (msg?.a === 'reject') this.actions.reject(b.ref);
           else if (msg?.a === 'next') this.actions.navigate(b.ref, 1);
           else if (msg?.a === 'prev') this.actions.navigate(b.ref, -1);
@@ -273,6 +280,45 @@ export class InsetManager implements vscode.Disposable {
     for (const old of current.values()) if (!old.disposed) old.inset.dispose();
     if (next.size) this.live.set(editor, next);
     else this.live.delete(editor);
+  }
+
+  private scroll = new WeakMap<vscode.TextEditor, { rest: number; top: number; at: number }>();
+
+  /**
+   * The wheel turned over an inset: scrolls that editor by as many lines as the pixels make (the API has no
+   * scrolling by pixels; the rest is kept for the next event).
+   */
+  private wheel(editor: vscode.TextEditor, dy: number, lineHeight: number): void {
+    const s = this.scroll.get(editor) ?? { rest: 0, top: -1, at: 0 };
+    this.scroll.set(editor, s);
+    s.rest += dy;
+    const lines = Math.trunc(s.rest / Math.max(1, lineHeight));
+    if (!lines) return;
+    s.rest -= lines * lineHeight;
+    // The editor's own command scrolls by exactly that much, but only the active editor.
+    if (editor === vscode.window.activeTextEditor) {
+      void vscode.commands.executeCommand('editorScroll', {
+        to: lines > 0 ? 'down' : 'up',
+        by: 'wrappedLine',
+        value: Math.abs(lines),
+        revealCursor: false,
+      });
+      return;
+    }
+    // Another editor group: reveal a line at the top. The editor reports its new visible range a moment later, so
+    // within a burst the line asked for last is the one to count from; and it keeps `cursorSurroundingLines`
+    // lines above a line revealed at the top, so that many are added.
+    const shown = editor.visibleRanges[0]?.start.line;
+    if (shown === undefined) return;
+    const now = Date.now();
+    const from = now - s.at < 250 && s.top >= 0 ? s.top : shown;
+    const top = Math.min(Math.max(0, from + lines), editor.document.lineCount - 1);
+    s.top = top;
+    s.at = now;
+    if (top === shown) return;
+    const pad = Math.max(0, vscode.workspace.getConfiguration('editor', editor.document).get<number>('cursorSurroundingLines', 0));
+    const line = Math.min(top + pad, editor.document.lineCount - 1);
+    editor.revealRange(new vscode.Range(line, 0, line, 0), vscode.TextEditorRevealType.AtTop);
   }
 
   clear(editor: vscode.TextEditor): void {

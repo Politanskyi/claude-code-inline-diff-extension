@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.2
+- Fix: the mouse wheel (or trackpad) did nothing while the pointer was over a red removed block: the editor did not scroll until the pointer left the block. The block now hands the wheel to the editor, which scrolls by lines, through the block as well.
+
 ## 0.4.1
 - Fix: **Keep** on the pill (or Cmd/Ctrl+Y) did nothing visible in a file Claude had created: the file stayed green and under review however often it was pressed (Keep File worked). A created file is one change, so keeping it now finishes the file's review, and Undo of that Keep brings it back.
 
