@@ -154,17 +154,33 @@ export function chatSection(stateDb: string, container: string): 'expand' | 'don
 // ---------- the official extension's log ----------
 //
 // Switching the panel to a chat whose process is still loaded is only an "attach" inside the official extension:
-// no hook fires. Its log says so at once (`session.attach: vscode-<channel>`), and which session a channel runs
-// follows from the lines of its launch. Best effort: the log's wording is not an interface.
+// no hook fires. Its log says so at once — `"channelId":"<channel>",…"request":{"type":"engine_ui_attach"` from
+// 2.1.334 on, `session.attach: vscode-<channel> on` before — and which session a channel runs follows from the
+// lines of its launch. Best effort: the log's wording is not an interface.
 
 /** What `ChatLogReader.feed` returns for a chat that was just started (it has no session id in the log). */
 export const NEW_CHAT = '(new chat)';
 
+/** The local time a log line starts with ("2026-11-28 22:05:07.475 [info] …"), in ms; null when it has none. */
+function lineTime(line: string): number | null {
+  const time = /^(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d\.\d{3})/.exec(line);
+  const at = time ? new Date(time[1] + 'T' + time[2]).getTime() : NaN;
+  return Number.isFinite(at) ? at : null;
+}
+
 export class ChatLogReader {
   private readonly channels = new Map<string, string>();
+  /** Channels whose process started a new chat: its session id never shows in the log (see learn). */
+  private readonly fresh = new Set<string>();
+  /** The channel the panel attached to last, and when. */
+  private attached: { channel: string; at: number | null } | null = null;
   private lastLaunch: string | null = null;
   private lastResume: string | null = null;
   private resumed = false;
+  /** The channel launched last whose process has not started yet (see feed). */
+  private spawning: string | null = null;
+  /** The extension's own launches without a channel whose process has not started yet. */
+  private loading = 0;
   private rest = '';
   /**
    * Chats the user stopped (Stop in the panel) in the text fed last: the session (null when it is not known) and
@@ -181,10 +197,7 @@ export class ChatLogReader {
     for (const line of lines) {
       const stop = /"type":"interrupt_claude","channelId":"([\w-]+)"/.exec(line);
       if (stop) {
-        // The line starts with the local time: "2026-11-28 22:05:07.475 [info] …".
-        const time = /^(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d\.\d{3})/.exec(line);
-        const at = time ? new Date(time[1] + 'T' + time[2]).getTime() : NaN;
-        this.interrupts.push({ sessionId: this.channels.get(stop[1]) ?? null, at: Number.isFinite(at) ? at : null });
+        this.interrupts.push({ sessionId: this.channels.get(stop[1]) ?? null, at: lineTime(line) });
         continue;
       }
       let m = /"type":"launch_claude","channelId":"([\w-]+)"/.exec(line);
@@ -194,22 +207,73 @@ export class ChatLogReader {
         this.resumed = line.includes('"resume":');
         continue;
       }
-      // A resumed chat names its session, and the panel attaches to its channel right after.
+      // The channel's process starts right after its launch and names the chat it resumes: `Launching Claude on
+      // channel: X`, then `Spawning Claude … resume: <session>` (`resume: undefined` for a new chat). The extension's
+      // own launches without a channel never resume. This ties a chat restored in the background to its channel
+      // too, which the panel attaches to only when the user switches to it, long after other chats were launched.
+      m = /Launching Claude on channel: ([\w-]+)/.exec(line);
+      if (m) {
+        this.spawning = m[1];
+        continue;
+      }
+      // A closed channel is on screen no more (a reload closes them all): nothing is learned for it.
+      m = /Closing Claude on channel: ([\w-]+)/.exec(line);
+      if (m) {
+        if (this.attached?.channel === m[1]) this.attached = null;
+        continue;
+      }
+      if (line.includes('Loading config cache by launching Claude')) {
+        this.loading++;
+        continue;
+      }
+      m = /Spawning Claude\b.*\bresume: ([0-9a-fA-F-]{36}|undefined)\b/.exec(line);
+      if (m) {
+        // `undefined` is a new chat, or one of the extension's own launches without a channel, which can start
+        // between a channel's launch and its process.
+        if (m[1] !== 'undefined') {
+          if (this.spawning) this.channels.set(this.spawning, m[1]);
+          this.spawning = null;
+        } else if (this.loading > 0) this.loading--;
+        else if (this.spawning) {
+          this.fresh.add(this.spawning);
+          this.spawning = null;
+        }
+        continue;
+      }
+      // A resumed chat names its session, and the panel attaches to its channel right after (before 2.1.334 the
+      // only tie; still the one when the launch was left in the previous log file).
       m = /resuming with same session id: ([0-9a-fA-F-]{8,64})/.exec(line);
       if (m) {
         this.lastResume = m[1];
         continue;
       }
-      m = /session\.attach: vscode-([\w-]+) on/.exec(line);
+      m =
+        /"channelId":"([\w-]+)"[^{}]*"request":\{"type":"engine_ui_attach"/.exec(line) ?? /session\.attach: vscode-([\w-]+) on/.exec(line);
       if (!m) continue;
       // The launch line may be missing (the log rolls over to a new file): then the attach alone ties them.
       if (!this.channels.has(m[1]) && this.lastResume && (this.lastLaunch === null || this.lastLaunch === m[1])) {
         this.channels.set(m[1], this.lastResume);
         this.lastResume = null;
       }
-      // A launch without a resume, then the attach to its channel: a new chat is on screen.
-      shown = this.channels.get(m[1]) ?? (this.lastLaunch === m[1] && !this.resumed ? NEW_CHAT : undefined);
+      this.attached = { channel: m[1], at: lineTime(line) };
+      // A launch without a resume, then the attach to its channel: a new chat is on screen. So is a new chat
+      // gone back to before its session is known.
+      shown = this.channels.get(m[1]) ?? ((this.lastLaunch === m[1] && !this.resumed) || this.fresh.has(m[1]) ? NEW_CHAT : undefined);
     }
     return shown;
+  }
+
+  /**
+   * The hook noted a prompt in `sessionId` at `at` (ms). When the panel shows a new chat whose session is not
+   * known yet and the prompt came after it was shown, that is its session: going back to that chat later is then
+   * known too (a new chat's session id never shows in the log). A session that already has a channel is another
+   * chat (a prompt from the CLI, or the note of a switch). Returns true when it learned something.
+   */
+  learn(sessionId: string, at: number): boolean {
+    const a = this.attached;
+    if (!a || this.channels.has(a.channel) || !this.fresh.has(a.channel) || a.at === null || at <= a.at) return false;
+    for (const s of this.channels.values()) if (s === sessionId) return false;
+    this.channels.set(a.channel, sessionId);
+    return true;
   }
 }

@@ -881,6 +881,13 @@ async function checkShortcutConflicts(): Promise<void> {
  * Follows the chat shown in the Claude Code panel through the editor's saved workspace state: the only sign of a
  * switch back to a chat that is still loaded. Only a change counts (the first value read may be old).
  */
+/**
+ * Set once the official extension's log has shown the panel attaching to a chat (watchClaudeLog): from then on that
+ * log is followed alone. The saved workspace state (watchVisibleChat) is flushed up to a minute late and would put
+ * back a chat the user has already left; it stays the fallback for when the log's wording changes again.
+ */
+let logFollowsChat = false;
+
 function watchVisibleChat(): void {
   if (!ctx.storageUri) return;
   // <user data>/User/workspaceStorage/<workspace id>/<ext id> → …/<workspace id>/state.vscdb
@@ -907,7 +914,7 @@ function watchVisibleChat(): void {
       first = false;
       return;
     }
-    if (id) {
+    if (id && !logFollowsChat) {
       log.info('Claude Code panel shows chat ' + id.slice(0, 8));
       review.noteShownChat(id);
     }
@@ -1010,6 +1017,7 @@ function watchClaudeLog(): void {
       }
       pos = size;
       const shown = reader.feed(buf.toString('utf8'));
+      if (live && shown) logFollowsChat = true;
       // Stop in the panel fires no Stop hook: the turn would count as running until it goes stale.
       if (live)
         for (const s of reader.interrupts) {
@@ -1027,6 +1035,13 @@ function watchClaudeLog(): void {
       /* no log (yet) */
     } finally {
       live = true;
+      // A new chat's session id is not in the log: the first prompt in it (the hook's note) ties it to its channel.
+      try {
+        const note = review.lastChatNote();
+        if (note && reader.learn(note.sessionId, note.ts)) log.info('new chat on screen is ' + note.sessionId.slice(0, 8));
+      } catch {
+        /* best effort */
+      }
     }
   };
   tick();

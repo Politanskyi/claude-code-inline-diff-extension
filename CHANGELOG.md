@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.4
+- Fix: switching chats in the Claude Code panel did not switch the Claude Changes list any more (since Claude Code 2.1.334): going back to a chat that was already open left the list showing the previous chat's files. Claude Code stopped writing the log line the list followed; the new one is read now (the old one still is too).
+- Going back to a chat started as a new one in this window (its id never shows in Claude Code's log) is now known too, from its first prompt; so is going back to a chat restored in the background when the window was loaded. Before, the list stayed on the previous chat in both cases (also before 2.1.334).
+- Going back to the newest new chat switched the list only after up to a minute; it now switches at once. The editor's saved state, which lags by up to a minute, is no longer followed once Claude Code's log shows the switches (it could put back a chat already left).
+
 ## 0.4.3
 - Fix: after an editor was split (or its group moved), the red removed blocks of the editor that was there before went blank: the space stayed, the removed lines were gone until the file was reopened. The blocks are now checked after every layout change and drawn again when they have lost their content (about a second later).
 - The mouse wheel over a removed block also scrolls an editor that is not the active one (another group of a split).

@@ -209,6 +209,18 @@ export class ReviewManager implements vscode.Disposable {
    * The chat on screen, from the hook's notes: the one opened or written to last, or a new chat opened after it
    * and still open (see S.newChat).
    */
+  /** The newest note of a chat being written to or opened (the hook's, see S.showChat) in this window's project stores. */
+  lastChatNote(): { sessionId: string; ts: number } | undefined {
+    const global = S.globalStoreDir();
+    let best: { sessionId: string; ts: number } | undefined;
+    for (const s of this.stores) {
+      if (s === global) continue;
+      const c = S.shownChat(s);
+      if (c && (!best || c.ts > best.ts)) best = c;
+    }
+    return best;
+  }
+
   private computeShown(): string | undefined {
     const global = S.globalStoreDir();
     let best: { sessionId: string; ts: number } | null = null;
@@ -236,9 +248,11 @@ export class ReviewManager implements vscode.Disposable {
 
   noteShownChat(sessionId: string): void {
     const global = S.globalStoreDir();
+    // The log names only chats tied to their channel: resumed ones, and new ones only once written to (see
+    // ChatLogReader.learn) — the hook has noted those itself already, so noting one again keeps no closed empty
+    // chat "shown". (Skipping the new chat the hook noted last left the list on the chat before it.)
     for (const s of this.stores) {
-      // A new chat is tracked by its process; noting it here would keep it "shown" after it is closed.
-      if (s === global || S.notedNewChat(s) === sessionId || !fs.existsSync(s)) continue;
+      if (s === global || !fs.existsSync(s)) continue;
       S.showChat(s, sessionId);
     }
     if (this.shown !== this.computeShown()) this.refresh(false);
