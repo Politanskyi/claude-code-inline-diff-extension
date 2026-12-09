@@ -15,6 +15,7 @@ import { Renderer } from './render';
 import { InsetManager, insetApi } from './insets';
 import { StatusBar, Badges, Lenses, ChangesPanel, StepsTree } from './views';
 import { Updater } from './update';
+import { CommitWatcher } from './commits';
 
 export const EXTENSION_ID = 'inlinediff.claude-inline-diff';
 const BASE_SCHEME = 'claude-inline-diff-base';
@@ -46,6 +47,7 @@ export function activate(context: vscode.ExtensionContext): Api {
   log = vscode.window.createOutputChannel('Claude Inline Diff', { log: true });
   if (process.env.CLAUDE_INLINE_DIFF_TRACE) log.info('trace enabled');
   review = new ReviewManager(log);
+  context.subscriptions.push(new CommitWatcher(review, log, context.workspaceState));
   const insets = new InsetManager(
     {
       accept: (ref) => void runHunk('accept', ref),

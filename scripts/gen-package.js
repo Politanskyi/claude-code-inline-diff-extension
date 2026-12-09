@@ -98,6 +98,11 @@ const configuration = {
       true,
       "Detect files changed by Claude's **Bash** tool (git repositories only: compares `git status` before/after each command)."
     ),
+    'claudeInlineDiff.keepCommittedFiles': P(
+      'boolean',
+      true,
+      'Keep a file under review once its whole current content is committed (from Source Control, a terminal, GitLens, or by Claude when asked to commit). A file committed only in part, or changed after the commit, stays under review. Merges, pulls, rebases and resets do not count. Undo with *Revert Last Keep/Undo*.'
+    ),
     'claudeInlineDiff.keybindingScheme': P(
       'string',
       'both',
@@ -289,7 +294,7 @@ Object.assign(pkg, {
   displayName: 'Claude Inline Diff',
   description:
     "Review Claude Code's edits inline, like Cursor's agent diff: red removed lines between your code, green added lines, Keep/Undo per change, file or all (Cmd+Y / Cmd+N), Claude Changes list under the chat, undo.",
-  version: '0.4.4',
+  version: '0.4.5',
   publisher: 'inlinediff',
   license: 'MIT',
   private: true,

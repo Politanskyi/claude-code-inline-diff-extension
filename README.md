@@ -33,6 +33,7 @@ It uses Claude Code hooks, so no API key is needed and there's no proxy. No tele
 | ✅ | After **Keep** the cursor moves to the next change in the same file; Undo, Keep File and Undo File stay put (Cursor's behaviour; `autoAdvance` offers the old "then next file" mode) | e2e + manual |
 | ✅ | Cursor's navigation keys: **Alt+J / Alt+K** next/previous change in the file, **Alt+L / Alt+H** next/previous file (while Cursor's own agent has pending diffs, Cursor's built-in Alt+L wins; use Cmd/Ctrl+Alt+PageDown / PageUp) | manual |
 | ✅ | Floating bar on a file without Claude changes: **Keep all changes / Review Next File**, like Cursor | manual in Cursor 3.32 |
+| ✅ | **Kept on commit** (`keepCommittedFiles`): a file whose whole current content goes into a commit is kept, whoever committed it (Source Control, a terminal, GitLens, Claude asked to commit; read from git's reflog); a file committed in part or changed after the commit stays, merges / pulls / rebases / resets do not count, and *Revert Last Keep/Undo* takes it back. Cursor does not do this | unit + e2e + live in Cursor 3.32 |
 | ✅ | **Revert Last Keep/Undo** takes back the last Keep, Undo, file/all action or step revert (own stack; Cmd/Ctrl+Z right after a Keep or an Undo reverts it, and the change comes back for review) | e2e (own stack); Cmd+Z: manual |
 | ✅ | Your own edits outside Claude's changes are **absorbed** into the baseline; edits inside a change become part of it | unit + e2e |
 | ✅ | Files Claude **created**: Undo moves them to the trash (with confirmation) | e2e |
@@ -93,6 +94,7 @@ The full guide, with every step done by hand, is in Ukrainian: **[docs/INSTALL.u
 | `followClaude` | `false` | scroll to and flash Claude's new changes (Cursor does not) |
 | `revealOnEdit` | `false` | open the file Claude edits (preview, focus stays; Cursor does not) |
 | `trackBashEdits` | `true` | detect Bash edits via git |
+| `keepCommittedFiles` | `true` | keep a file once its whole current content is committed |
 | `update` | `install` | new releases from GitHub: `install` them, only `notify`, or `off` (no network requests) |
 | `highlightWords` | `false` | mark changed words inside removed lines (Cursor does not) |
 | `storage.projectDirName` | `.claude-review` | snapshot folder name inside the project (`storage.location: project`) |

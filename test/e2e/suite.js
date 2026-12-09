@@ -315,6 +315,74 @@ test('a Bash edit (sed) is detected via git', async () => {
   await vscode.commands.executeCommand('claudeInlineDiff.acceptFile', vscode.Uri.file(path.join(WS, 'notes.md')));
 });
 
+test('a file committed whole is kept; one committed in part or changed after the commit stays', async () => {
+  const git = (...a) => execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', ...a], { cwd: WS, stdio: 'pipe' });
+  const write = (rel, text) => fs.writeFileSync(path.join(WS, rel), text);
+  for (const f of ['whole.md', 'part.md', 'later.md']) write(f, '# ' + f + '\nold\n');
+  git('add', 'whole.md', 'part.md', 'later.md');
+  git('commit', '-qm', 'base');
+  for (const f of ['whole.md', 'part.md', 'later.md']) claudeWrite(f, '# ' + f + '\nnew\nmore\n');
+  const pending = (f) => api.review.pendingKeys().some((k) => k.endsWith(f));
+  await until(() => pending('whole.md') && pending('part.md') && pending('later.md'), 'three files pending');
+  // part.md goes in with only one of its two new lines; later.md is changed again after the commit.
+  fs.writeFileSync(path.join(WS, 'part.staged'), '# part.md\nnew\n');
+  const blob = execFileSync('git', ['hash-object', '-w', 'part.staged'], { cwd: WS }).toString().trim();
+  fs.rmSync(path.join(WS, 'part.staged'));
+  git('update-index', '--cacheinfo', '100644,' + blob + ',part.md');
+  // An open editor of the file: after a keep nobody clicked, Cmd/Ctrl+Z there stays the editor's own undo.
+  await vscode.window.showTextDocument(vscode.Uri.file(path.join(WS, 'whole.md')));
+  git('add', 'whole.md', 'later.md');
+  git('commit', '-qm', 'from a terminal');
+  write('later.md', '# later.md\nnew\nmore\nand after\n');
+  await until(() => !pending('whole.md'), 'committed file kept', 10000);
+  const wholeKey = [...api.review.history[api.review.history.length - 1].files][0].key;
+  assert.ok(!api.review.canRevertLastAction(wholeKey), 'Cmd/Ctrl+Z is not taken over by a keep on commit');
+  await sleep(2000);
+  assert.ok(pending('part.md'), 'a file committed in part stays');
+  assert.ok(pending('later.md'), 'a file changed after the commit stays');
+  await vscode.commands.executeCommand('claudeInlineDiff.undo');
+  assert.ok(pending('whole.md'), 'undo brings the kept file back');
+  await sleep(2500);
+  assert.ok(pending('whole.md'), 'and the same commit does not keep it again');
+  for (const f of ['whole.md', 'part.md', 'later.md'])
+    await vscode.commands.executeCommand('claudeInlineDiff.acceptFile', vscode.Uri.file(path.join(WS, f)));
+});
+
+test('keep on commit: a committed deletion is kept, unless the file is back on disk; a reset is no commit', async () => {
+  const git = (...a) => execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', ...a], { cwd: WS, stdio: 'pipe' });
+  const out = (...a) =>
+    execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', ...a], { cwd: WS })
+      .toString()
+      .trim();
+  const pending = (f) => api.review.pendingKeys().some((k) => k.endsWith(f));
+  for (const f of ['gone.md', 'back.md', 'reset.md']) fs.writeFileSync(path.join(WS, f), '# ' + f + '\n');
+  git('add', 'gone.md', 'back.md', 'reset.md');
+  git('commit', '-qm', 'three');
+  // Claude removes two files with a shell command, and changes the third.
+  const id = { tool_use_id: 'toolu_rm_1' };
+  hook('PreToolUse', 'Bash', { command: 'rm gone.md back.md' }, id);
+  fs.rmSync(path.join(WS, 'gone.md'));
+  fs.rmSync(path.join(WS, 'back.md'));
+  hook('PostToolUse', 'Bash', { command: 'rm gone.md back.md' }, id);
+  claudeWrite('reset.md', '# reset.md\nby claude\n');
+  await until(() => pending('gone.md') && pending('back.md') && pending('reset.md'), 'three files pending');
+  git('rm', '-q', 'gone.md', 'back.md');
+  // back.md is on disk again (other text, untracked) when the deletion is committed: not what was committed.
+  fs.writeFileSync(path.join(WS, 'back.md'), '# back.md\nwritten again\n');
+  git('commit', '-qm', 'remove two');
+  await until(() => !pending('gone.md'), 'committed deletion kept', 10000);
+  // A commit holding reset.md as it is now, which HEAD is then reset to: HEAD matches the file, but nobody committed.
+  const blob = out('hash-object', '-w', 'reset.md');
+  git('update-index', '--add', '--cacheinfo', '100644,' + blob + ',reset.md');
+  const sha = out('commit-tree', out('write-tree'), '-p', out('rev-parse', 'HEAD'), '-m', 'elsewhere');
+  git('reset', '-q', '--soft', sha);
+  await sleep(3500);
+  assert.ok(pending('back.md'), 'a deleted file back on disk stays');
+  assert.ok(pending('reset.md'), 'a reset is not a commit');
+  for (const f of ['back.md', 'reset.md'])
+    await vscode.commands.executeCommand('claudeInlineDiff.acceptFile', vscode.Uri.file(path.join(WS, f)));
+});
+
 test('reject with feedback is delivered to Claude on the next prompt', async () => {
   const key = api.review.pendingKeys().find((k) => k.endsWith('config.ts'));
   api.review.queueFeedback(key, 'keep the default port configurable via env', '- a\n+ b');

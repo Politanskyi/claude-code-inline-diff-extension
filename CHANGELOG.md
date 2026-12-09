@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.5
+- New: a file under review is kept once its whole current content is committed — files you commit no longer hang in Claude Changes. Every commit counts: from Source Control, a terminal, GitLens, or Claude asked to commit (they are read from git's reflog; the editor's own commit event sees only Source Control). A file committed only in part (`git add -p`) or changed after the commit stays under review; merges, pulls, rebases, cherry-picks and resets do not count. Commits made while the window was closed count too; *Revert Last Keep/Undo* takes the keep back, and the same commit does not keep the file again; Cmd/Ctrl+Z in the editor stays the editor's own undo (it takes back only a Keep you pressed). Setting `keepCommittedFiles` (on by default). Cursor does not do this.
+
 ## 0.4.4
 - Fix: switching chats in the Claude Code panel did not switch the Claude Changes list any more (since Claude Code 2.1.334): going back to a chat that was already open left the list showing the previous chat's files. Claude Code stopped writing the log line the list followed; the new one is read now (the old one still is too).
 - Going back to a chat started as a new one in this window (its id never shows in Claude Code's log) is now known too, from its first prompt; so is going back to a chat restored in the background when the window was loaded. Before, the list stayed on the previous chat in both cases (also before 2.1.334).

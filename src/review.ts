@@ -25,6 +25,8 @@ export interface HistoryItem {
   label: string;
   files: FileUndo[];
   docVersions: Map<string, number>; // after the action, to know if native Ctrl+Z may mean "undo this"
+  /** Done by the extension, not by a click (a keep on commit): Cmd/Ctrl+Z in the editor stays the editor's undo. */
+  auto?: boolean;
 }
 
 export const DELETED = '\0deleted';
@@ -687,7 +689,7 @@ export class ReviewManager implements vscode.Disposable {
    */
   canRevertLastAction(key: string): boolean {
     const top = this.history[this.history.length - 1];
-    if (!top || (top.kind !== 'accept' && top.kind !== 'reject') || !top.files.some((f) => f.key === key)) return false;
+    if (!top || top.auto || (top.kind !== 'accept' && top.kind !== 'reject') || !top.files.some((f) => f.key === key)) return false;
     const d = this.openDoc(key);
     return !!d && top.docVersions.get(key) === d.version;
   }
@@ -768,7 +770,7 @@ export class ReviewManager implements vscode.Disposable {
     return wholeFile || this.hunks(key).length === 1;
   }
 
-  async acceptFiles(keys: string[], label = 'Keep file'): Promise<number> {
+  async acceptFiles(keys: string[], label = 'Keep file', auto = false): Promise<number> {
     const files: FileUndo[] = [];
     for (const key of keys) {
       const e = this.entries.get(key);
@@ -776,7 +778,7 @@ export class ReviewManager implements vscode.Disposable {
       files.push({ key, path: e.path, entryBefore: { ...e }, textBefore: null, textAfter: null });
       this.dropEntry(e);
     }
-    if (files.length) this.pushHistory({ kind: 'accept', label, files });
+    if (files.length) this.pushHistory({ kind: 'accept', label, files, auto });
     this.fireChange();
     return files.length;
   }
