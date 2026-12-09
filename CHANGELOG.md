@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0
+Since 0.4.0, in short (details in the entries below):
+- **Kept on commit**: a file whose whole current content is committed leaves Claude Changes by itself, whoever committed it (0.4.5).
+- **Switching chats** switches the Claude Changes list again with Claude Code 2.1.334+, also for new chats and chats restored at window load (0.4.4).
+- **Stop** in the Claude Code panel brings Undo All / Keep All back at once (0.4.0).
+- **Red removed blocks**: the mouse wheel scrolls over them, and they are drawn again after an editor split (0.4.2, 0.4.3); Keep on the pill of a file Claude created works (0.4.1).
+- **VS Code and Cursor (Grok Build)**: install guide and README for both editors, and the `argv.json` for red blocks found by the editor's own data folder (this release).
+
+This release:
+- Red removed-code blocks: the `argv.json` folder is taken from the editor's own `product.json` (`.cursor`, `.vscode`, …) instead of being guessed from its name, so it stays right if the product is renamed (Cursor is also called Grok Build now; its folder is still `~/.cursor`). The name-based guess remains the fallback. A portable install (`VSCODE_PORTABLE`) uses the `argv.json` in its own data folder, which is where the editor reads it (before, the extension wrote to `~/.vscode/argv.json`, which a portable editor ignores).
+- Install guide and README for VS Code and Cursor (Grok Build): what differs is marked (argv.json folder, the quit button, the `code` / `cursor` command); in Cursor a one-time step puts the Claude Code chat in the right side bar with Claude Changes under it (checked on a fresh Cursor profile), which VS Code does by itself (checked on a fresh VS Code 1.149 profile).
+
 ## 0.4.5
 - New: a file under review is kept once its whole current content is committed — files you commit no longer hang in Claude Changes. Every commit counts: from Source Control, a terminal, GitLens, or Claude asked to commit (they are read from git's reflog; the editor's own commit event sees only Source Control). A file committed only in part (`git add -p`) or changed after the commit stays under review; merges, pulls, rebases, cherry-picks and resets do not count. Commits made while the window was closed count too; *Revert Last Keep/Undo* takes the keep back, and the same commit does not keep the file again; Cmd/Ctrl+Z in the editor stays the editor's own undo (it takes back only a Keep you pressed). Setting `keepCommittedFiles` (on by default). Cursor does not do this.
 

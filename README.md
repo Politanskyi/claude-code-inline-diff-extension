@@ -4,7 +4,7 @@ Review **Claude Code's** edits the way Cursor's agent shows its own: **right in 
 Removed code appears as red blocks between your lines, and added code is green.
 **Keep** or **Undo** each change, a whole file, or everything, with Cursor's own keys (**Cmd/Ctrl+Y**, **Cmd/Ctrl+N**, **Cmd/Ctrl+Enter**, **Cmd/Ctrl+Shift+Backspace**). There's no separate diff tab.
 
-Works with the **official Claude Code extension** in Cursor / VS Code (its chat panel) and with the Claude Code CLI.
+Works in **VS Code** and **Cursor (Grok Build)**, with the **official Claude Code extension** (its chat panel) and with the Claude Code CLI.
 It uses Claude Code hooks, so no API key is needed and there's no proxy. No telemetry; the only network use is the update check against this repository's releases, which you can switch off.
 
 ![Inline diff in Cursor 3.32.4](docs/media/cursor-inline-diff.png)
@@ -70,9 +70,11 @@ Claude Code (panel or CLI)                               Cursor / VS Code
 ## Install
 
 1. Download `claude-inline-diff.vsix` from the [latest release](https://github.com/Politanskyi/claude-code-inline-diff-extension/releases/latest).
-2. In Cursor: **Extensions** → `…` → **Install from VSIX…**.
-3. The **Set Up** list opens by itself with everything ticked and explained: the Claude Code hook, *Edit automatically*, and red removed-code blocks (one line in `~/.cursor/argv.json`). Press Enter.
-4. Click **Quit Cursor** and start it again (the red blocks need a full restart; *Reload Window* is not enough). Then start a **new** Claude Code chat: its edits show inline and in **Claude Changes** under the chat.
+2. In VS Code or Cursor (Grok Build): **Extensions** → `…` → **Install from VSIX…**.
+3. The **Set Up** list opens by itself with everything ticked and explained: the Claude Code hook, *Edit automatically*, and red removed-code blocks (one line in `argv.json`: `~/.vscode/` for VS Code, `~/.cursor/` for Cursor, the data folder of a portable install). Press Enter.
+4. Click **Quit …** (it carries your editor's name: *Quit Visual Studio Code*, *Quit Cursor*, …) and start it again (the red blocks need a full restart; *Reload Window* is not enough).
+5. Cursor (Grok Build) only, once: put the Claude Code chat in the right side bar — **Claude Code: Open in Side Bar**, then **View: Move View** → **Claude Code** → **New Secondary Side Bar Entry**, then **Claude Inline Diff: Show Claude Changes Under the Claude Code Chat**. VS Code (1.106+) already shows the chat on the right with the list under it.
+6. Start a **new** Claude Code chat: its edits show inline and in **Claude Changes** under the chat.
 
 Later versions install themselves (setting `update`; **Check for Updates** asks at once), you only reload the window when offered.
 
@@ -128,7 +130,7 @@ They never fire while the Claude panel has focus, so they don't clash with the o
 - `editorInsets` is a **proposed API**. It needs the `argv.json` line and a full restart, it can't be published to the Marketplace, and it may change.
   - If it's unavailable, the extension falls back to decorations automatically.
   - Inset blocks don't scroll horizontally with very long lines.
-  - Verified working in **Cursor 3.32.4** (VS Code 1.147 base) with the `~/.cursor/argv.json` line, and in VS Code 1.148. Without the line, the decoration fallback is used (also verified).
+  - Verified working in **Cursor 3.32.4** (VS Code 1.147 base) with the `~/.cursor/argv.json` line, and in VS Code: 1.148 draws the blocks (e2e), 1.149 enables the API from its `argv.json` line (checked live on a portable install). Without the line, the decoration fallback is used (also verified).
 - Cursor 3 moves extension buttons in the tab row into the `…` menu, so the *Undo File / Keep File* title buttons are not visible there; use Cmd/Ctrl+Enter / Cmd/Ctrl+Shift+Backspace or the floating bar.
 - The pill takes one line of height under its change (Cursor's native widget floats over code; extensions cannot overlay the editor), so the lines below shift by one row when it moves to another change. `hunkToolbar: all` keeps a pill under every change instead.
 - Past 100 changes in a file, removed blocks and the pill are not drawn (Cursor's performance protection does the same).

@@ -1,6 +1,7 @@
 // Adds our extension id to argv.json's "enable-proposed-api" without breaking
 // the file. argv.json is JSONC (comments allowed), so we edit text, not JSON.
 import * as os from 'os';
+import * as fs from 'fs';
 import * as path from 'path';
 
 /** Removes comments (keeping strings intact) so we can inspect the structure. */
@@ -104,8 +105,26 @@ export function removeProposedApi(text: string, id: string): string {
   return text.slice(0, start) + text.slice(end);
 }
 
-/** ~/.cursor/argv.json, ~/.vscode/argv.json, … by product. */
-export function argvPathFor(appName: string, home = os.homedir()): string {
+/**
+ * The editor's own data folder name (`.cursor`, `.vscode`, …) from its product.json: argv.json lives there. It holds
+ * when the product is renamed and its folder is not (Cursor shown as "Grok Build" still keeps `~/.cursor`).
+ */
+export function dataFolderOf(appRoot: string): string | undefined {
+  try {
+    const name = JSON.parse(fs.readFileSync(path.join(appRoot, 'product.json'), 'utf8')).dataFolderName;
+    return typeof name === 'string' && /^\.[\w.-]+$/.test(name) ? name : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * ~/.cursor/argv.json, ~/.vscode/argv.json, …: the product's data folder when known, else guessed from its name.
+ * A portable install keeps it in its own data folder (`VSCODE_PORTABLE`, which the editor reads it from).
+ */
+export function argvPathFor(appName: string, home = os.homedir(), dataFolder?: string, portable?: string): string {
+  if (portable) return path.join(portable, 'argv.json');
+  if (dataFolder) return path.join(home, dataFolder, 'argv.json');
   const n = appName.toLowerCase();
   const folder = n.includes('cursor')
     ? '.cursor'

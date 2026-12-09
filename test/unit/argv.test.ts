@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { addProposedApi, hasProposedApi, argvPathFor, removeProposedApi } from '../../src/core/argv';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { addProposedApi, hasProposedApi, argvPathFor, dataFolderOf, removeProposedApi } from '../../src/core/argv';
 
 const ID = 'inlinediff.claude-inline-diff';
 const parse = (t: string) => JSON.parse(t.replace(/\/\/.*$/gm, ''));
@@ -43,6 +46,22 @@ describe('argv.json editing', () => {
     expect(argvPathFor('Cursor', '/h')).toMatch(/[\\/]\.cursor[\\/]argv\.json$/);
     expect(argvPathFor('Visual Studio Code', '/h')).toMatch(/[\\/]\.vscode[\\/]argv\.json$/);
     expect(argvPathFor('Visual Studio Code - Insiders', '/h')).toMatch(/\.vscode-insiders/);
+  });
+
+  it("takes the folder from the editor's product.json, so a renamed product still finds it", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cid-product-'));
+    fs.writeFileSync(path.join(root, 'product.json'), JSON.stringify({ nameLong: 'Grok Build', dataFolderName: '.cursor' }));
+    expect(dataFolderOf(root)).toBe('.cursor');
+    expect(argvPathFor('Grok Build', '/h', dataFolderOf(root))).toMatch(/[\\/]\.cursor[\\/]argv\.json$/);
+    fs.writeFileSync(path.join(root, 'product.json'), JSON.stringify({ dataFolderName: '../../etc' }));
+    expect(dataFolderOf(root)).toBeUndefined();
+    expect(dataFolderOf(path.join(root, 'none'))).toBeUndefined();
+    expect(argvPathFor('Cursor', '/h', undefined)).toMatch(/\.cursor/);
+    // A portable install reads argv.json from its own data folder.
+    expect(argvPathFor('Visual Studio Code', '/h', '.vscode', '/apps/code-portable-data')).toBe(
+      path.join('/apps/code-portable-data', 'argv.json')
+    );
+    fs.rmSync(root, { recursive: true, force: true });
   });
 });
 

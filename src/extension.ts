@@ -7,7 +7,7 @@ import * as S from './core/store';
 import * as setup from './core/setup';
 import * as M from './core/model';
 import { Hunk } from './core/diff';
-import { addProposedApi, argvPathFor, hasProposedApi, removeProposedApi } from './core/argv';
+import { addProposedApi, argvPathFor, dataFolderOf, hasProposedApi, removeProposedApi } from './core/argv';
 import { findConflicts, addUserKeybindings, removeUserKeybindings, keyFor, Conflict } from './core/keybindings';
 import { chatContainer, chatSection, storedValuesError, visibleChat, ChatLogReader, NEW_CHAT, CLAUDE_CHAT_VIEW } from './core/layout';
 import { ReviewManager, HunkRef, cfg } from './review';
@@ -520,7 +520,7 @@ async function removeCompletely(): Promise<void> {
 
   await step('hook', async () => void done.push(...(await removeHookAndModes())));
   await step('argv.json', () => {
-    const file = argvPathFor(app);
+    const file = argvFile();
     const text = readArgv();
     const next = removeProposedApi(text, EXTENSION_ID);
     if (next !== text) {
@@ -549,7 +549,7 @@ async function removeCompletely(): Promise<void> {
   let kept: string | null = null;
   await step('backups', () => {
     for (const b of setup.listBackups(settingsFile)) fs.rmSync(b, { force: true });
-    for (const f of [argvPathFor(app), userKeybindingsPath()]) fs.rmSync(f + '.bak-claude-inline-diff', { force: true });
+    for (const f of [argvFile(), userKeybindingsPath()]) fs.rmSync(f + '.bak-claude-inline-diff', { force: true });
     let now: string | null = null;
     try {
       now = fs.readFileSync(settingsFile, 'utf8');
@@ -646,10 +646,15 @@ async function hookStatus(): Promise<void> {
   }
 }
 
+/** This editor's argv.json (its data folder from product.json, so a renamed product still finds it). */
+function argvFile(): string {
+  return argvPathFor(vscode.env.appName, undefined, dataFolderOf(vscode.env.appRoot), process.env.VSCODE_PORTABLE || undefined);
+}
+
 /** argv.json as text ('' when missing or unreadable). */
 function readArgv(): string {
   try {
-    const file = argvPathFor(vscode.env.appName);
+    const file = argvFile();
     return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
   } catch {
     return '';
@@ -658,7 +663,7 @@ function readArgv(): string {
 
 /** Adds our id to argv.json `enable-proposed-api` (comments kept, backup made); on failure copies the line and opens the file. */
 async function addArgvLine(): Promise<boolean> {
-  const file = argvPathFor(vscode.env.appName);
+  const file = argvFile();
   const text = readArgv();
   try {
     const next = addProposedApi(text, EXTENSION_ID);
@@ -757,7 +762,7 @@ async function maybeOfferInsets(): Promise<void> {
 }
 
 async function enableInsets(): Promise<void> {
-  const file = argvPathFor(vscode.env.appName);
+  const file = argvFile();
   const snippet = `"enable-proposed-api": ["${EXTENSION_ID}"]`;
   const text = readArgv();
   if (hasProposedApi(text, EXTENSION_ID)) {
