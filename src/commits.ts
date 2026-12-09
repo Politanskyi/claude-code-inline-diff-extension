@@ -10,8 +10,13 @@ import { ReviewManager, cfg } from './review';
 import * as S from './core/store';
 import { parseReflog, isCommit, gitDirOf, NO_COMMIT, ReflogEntry } from './core/reflog';
 
-const SEEN_KEY = 'keptCommits';
-const SEEN_MAX = 500;
+/** Reviews kept on commit, as `<key>@<createdAt>`: one taken back with Revert Last is not kept again. */
+const KEPT_KEY = 'keptOnCommit';
+const KEPT_MAX = 1000;
+
+const idOf = (e: S.Entry): string => `${e.key}@${e.createdAt}`;
+/** When the change began: the Bash command's start (its review is written when the command ends), else its creation. */
+const startOf = (e: S.Entry): number => (e.startedAt && e.startedAt < e.createdAt ? e.startedAt : e.createdAt);
 
 function git(root: string, args: string[]): Promise<{ code: number; out: string }> {
   return new Promise((resolve) => {
@@ -32,7 +37,13 @@ export class CommitWatcher implements vscode.Disposable {
   private readonly sizes = new Map<string, number>();
   /** Repository root of a folder (null: in none), so each tick does not walk up the tree for every file. */
   private readonly roots = new Map<string, string | null>();
-  private readonly seen: Set<string>;
+  /** The files a commit changed, by key (null: git could not tell). */
+  private readonly commitFiles = new Map<string, Set<string> | null>();
+  /** Reviews looked at already (`<key>@<createdAt>`): a new one is checked against commits made since it began. */
+  private known = new Set<string>();
+  /** Commits looked at in this window: a new one makes the reviews of the files it holds be looked at again. */
+  private readonly handled = new Set<string>();
+  private readonly autoKept: Set<string>;
   private busy = false;
   private readonly timer: NodeJS.Timeout;
 
@@ -41,7 +52,7 @@ export class CommitWatcher implements vscode.Disposable {
     private readonly log: vscode.LogOutputChannel,
     private readonly state: vscode.Memento
   ) {
-    this.seen = new Set(state.get<string[]>(SEEN_KEY, []));
+    this.autoKept = new Set(state.get<string[]>(KEPT_KEY, []));
     this.timer = setInterval(() => void this.tick(), 1500);
     void this.tick();
   }
@@ -72,8 +83,10 @@ export class CommitWatcher implements vscode.Disposable {
   private async tick(): Promise<void> {
     if (this.busy || !cfg<boolean>('keepCommittedFiles', true)) return;
     this.busy = true;
+    const seenNow = new Set<string>();
     try {
       for (const [root, entries] of this.repos()) {
+        for (const e of entries) seenNow.add(idOf(e));
         const dir = gitDirOf(root);
         if (!dir) continue;
         const log = path.join(dir, 'logs', 'HEAD');
@@ -83,49 +96,81 @@ export class CommitWatcher implements vscode.Disposable {
         } catch {
           continue;
         }
-        if (this.sizes.get(root) === size) continue;
+        // Looked at: reviews new since the last look (a Bash command writes its review when it ends, maybe after a
+        // commit it made itself), and on a new commit the reviews of the files it holds.
+        const open = entries.filter((e) => !this.autoKept.has(idOf(e)));
+        const fresh = open.filter((e) => !this.known.has(idOf(e)));
+        const moved = this.sizes.get(root) !== size;
         this.sizes.set(root, size);
-        // The whole reflog is read: a commit made while the window was closed counts too. Only commits made after
-        // a file came under review can keep it, and each commit is looked at once (an undone keep stays undone).
-        const oldest = Math.min(...entries.map((e) => e.createdAt));
-        const commits = parseReflog(fs.readFileSync(log, 'utf8')).filter(
-          (c) => isCommit(c) && !this.seen.has(c.next) && c.ts + 999 >= oldest
-        );
-        for (const c of commits) await this.handle(root, c);
+        if (!open.length || (!moved && !fresh.length)) continue;
+        // The whole reflog is read: a commit made while the window was closed counts too, if made after the change began.
+        const since = Math.min(...open.map(startOf));
+        const commits = parseReflog(fs.readFileSync(log, 'utf8')).filter((c) => isCommit(c) && c.ts + 999 >= since);
+        const look = new Set(fresh);
+        for (const c of commits) {
+          if (this.handled.has(c.next)) continue;
+          const files = await this.files(root, c);
+          for (const e of open) if (files?.has(e.key)) look.add(e);
+        }
+        if (look.size && commits.length) await this.keep(root, [...look], commits);
+        for (const c of commits) this.handled.add(c.next);
       }
     } catch (e: any) {
       this.log.warn('keep on commit: ' + (e?.message || e));
     } finally {
+      this.known = seenNow;
       this.busy = false;
     }
   }
 
-  private async handle(root: string, c: ReflogEntry): Promise<void> {
-    this.remember(c.next);
+  private async files(root: string, c: ReflogEntry): Promise<Set<string> | null> {
+    if (this.commitFiles.has(c.next)) return this.commitFiles.get(c.next)!;
     const range = NO_COMMIT.test(c.old) ? ['--root', c.next] : [c.old, c.next];
     const names = await git(root, ['diff-tree', '-r', '--no-commit-id', '--name-only', '-z', ...range]);
-    if (names.code !== 0) return;
-    const keys: string[] = [];
-    for (const rel of names.out.split('\0').filter(Boolean)) {
-      const key = S.keyOf(S.realPath(path.join(root, rel)));
-      const e = this.review.entries.get(key);
-      // Under review since before this commit, and not edited in the editor since (unsaved text is not committed).
-      if (!e || e.createdAt > c.ts + 999) continue;
-      if (vscode.workspace.textDocuments.some((d) => d.isDirty && S.keyOf(d.uri.fsPath) === key)) continue;
-      // The file as it is now is the committed one (git compares through its own filters: line endings and so on).
-      // `git diff` does not look at untracked files: a file the commit deleted must be gone from the disk too.
-      const inCommit = (await git(root, ['cat-file', '-e', `${c.next}:${rel}`])).code === 0;
-      if (inCommit !== fs.existsSync(path.join(root, rel))) continue;
-      if ((await git(root, ['diff', '--quiet', c.next, '--', rel])).code === 0) keys.push(key);
-    }
-    if (!keys.length) return;
-    const n = await this.review.acceptFiles(keys, 'Keep committed files', true);
-    if (n) this.log.info(`kept ${n} file(s) committed in ${c.next.slice(0, 8)} (${c.message.slice(0, 60)})`);
+    const set =
+      names.code === 0
+        ? new Set(
+            names.out
+              .split('\0')
+              .filter(Boolean)
+              .map((rel) => S.keyOf(S.realPath(path.join(root, rel))))
+          )
+        : null;
+    this.commitFiles.set(c.next, set);
+    return set;
   }
 
-  private remember(sha: string): void {
-    this.seen.add(sha);
-    const list = [...this.seen].slice(-SEEN_MAX);
-    void this.state.update(SEEN_KEY, list);
+  /** Keeps each review whose file, as it is now, is what the newest commit made since its change began holds. */
+  private async keep(root: string, entries: S.Entry[], commits: ReflogEntry[]): Promise<void> {
+    const keys: string[] = [];
+    const shas = new Set<string>();
+    for (const e of entries) {
+      // Unsaved text in the editor is not what was committed.
+      if (vscode.workspace.textDocuments.some((d) => d.isDirty && S.keyOf(d.uri.fsPath) === e.key)) continue;
+      for (const c of [...commits].reverse()) {
+        if (c.ts + 999 < startOf(e)) break;
+        if (!(await this.files(root, c))?.has(e.key)) continue;
+        // The newest commit with this file decides: if the file changed after it, it is not committed as it is now.
+        const rel = path.relative(root, e.path).split(path.sep).join('/');
+        // `git diff` does not look at untracked files: a file the commit deleted must be gone from the disk too.
+        const inCommit = (await git(root, ['cat-file', '-e', `${c.next}:${rel}`])).code === 0;
+        // The file as it is now is the committed one (git compares through its own filters: line endings and so on).
+        if (inCommit === fs.existsSync(e.path) && (await git(root, ['diff', '--quiet', c.next, '--', rel])).code === 0) {
+          keys.push(e.key);
+          shas.add(c.next.slice(0, 8));
+        }
+        break;
+      }
+    }
+    if (!keys.length) return;
+    const ids = keys
+      .map((k) => this.review.entries.get(k))
+      .filter((e): e is S.Entry => !!e)
+      .map(idOf);
+    const n = await this.review.acceptFiles(keys, 'Keep committed files', true);
+    if (!n) return;
+    for (const id of ids) this.autoKept.add(id);
+    void this.state.update(KEPT_KEY, [...this.autoKept].slice(-KEPT_MAX));
+    this.log.info(`kept ${n} committed file(s) (${[...shas].join(', ')})`);
   }
 }

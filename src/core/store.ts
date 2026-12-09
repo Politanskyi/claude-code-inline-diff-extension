@@ -48,6 +48,11 @@ export interface BaselineFile {
   source?: 'edit' | 'bash';
   /** Where Claude's edits landed (see core/regions.ts); absent for Bash changes and older baselines. */
   regions?: Region[];
+  /**
+   * When the change began, if well before `createdAt`: the start of the Bash command that made it (its baseline is
+   * written only when the command ends, maybe after a commit the same command made).
+   */
+  startedAt?: number;
 }
 export interface Entry extends BaselineFile {
   jsonPath: string;

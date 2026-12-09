@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1
+- Fix: keep on commit missed files that a Bash command changed and committed in the same run (for example Claude asked to bump a version and commit): the commit kept them, then the run's own review, written when the run ends, put them back as Claude changes. A review now knows when its change began (the start of the Bash run), and every new review is checked against the commits made since then, not only new commits. Hook 1.0.20.
+- A keep on commit taken back with *Revert Last Keep/Undo* is remembered per review, so it is not kept again.
+
 ## 0.5.0
 Since 0.4.0, in short (details in the entries below):
 - **Kept on commit**: a file whose whole current content is committed leaves Claude Changes by itself, whoever committed it (0.4.5).

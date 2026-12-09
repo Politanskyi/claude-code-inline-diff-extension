@@ -348,6 +348,28 @@ test('a file committed whole is kept; one committed in part or changed after the
     await vscode.commands.executeCommand('claudeInlineDiff.acceptFile', vscode.Uri.file(path.join(WS, f)));
 });
 
+test('keep on commit: a Bash command that changes a file under review and commits it leaves nothing to review', async () => {
+  const git = (...a) => execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', ...a], { cwd: WS, stdio: 'pipe' });
+  const pending = () => api.review.pendingKeys().some((k) => k.endsWith('same.md'));
+  fs.writeFileSync(path.join(WS, 'same.md'), '# same\n');
+  git('add', 'same.md');
+  git('commit', '-qm', 'same');
+  claudeWrite('same.md', '# same\nby claude\n');
+  await until(pending, 'file pending');
+  // One Bash run edits the file again and commits it; its review is written when the run ends, after the commit.
+  const id = { tool_use_id: 'toolu_same_1' };
+  hook('PreToolUse', 'Bash', { command: 'edit same.md && git commit -am bump' }, id);
+  await sleep(1200);
+  fs.writeFileSync(path.join(WS, 'same.md'), '# same\nby claude\nand bumped\n');
+  git('commit', '-qam', 'bump');
+  await until(() => !pending(), 'kept on the commit', 10000);
+  hook('PostToolUse', 'Bash', { command: 'edit same.md && git commit -am bump' }, id);
+  await sleep(500);
+  await until(() => !pending(), 'the review the run wrote at its end is kept too', 10000);
+  await sleep(2000);
+  assert.ok(!pending(), 'and stays kept');
+});
+
 test('keep on commit: a committed deletion is kept, unless the file is back on disk; a reset is no commit', async () => {
   const git = (...a) => execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', ...a], { cwd: WS, stdio: 'pipe' });
   const out = (...a) =>

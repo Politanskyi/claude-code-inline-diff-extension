@@ -409,6 +409,14 @@ describe.skipIf(!hasGit)('hook: Bash edits via git', () => {
     expect(names).toEqual(['dirty.txt', 'new.txt']);
   });
 
+  it('notes when the command began on the review it writes at its end', () => {
+    bash(() => sb.write('tracked.txt', 'by bash\n'));
+    const [e] = S.loadEntries(sb.store);
+    expect(e.source).toBe('bash');
+    expect(typeof e.startedAt).toBe('number');
+    expect(e.startedAt!).toBeLessThan(e.createdAt);
+  });
+
   it('ignores editor saves made before the command started', () => {
     S.recordEditorWrite(S.realPath(path.join(sb.project, 'tracked.txt')), 0, sb.env);
     bash(() => sb.write('tracked.txt', 'by bash\n'));
