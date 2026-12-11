@@ -25,10 +25,10 @@ It uses Claude Code hooks, so no API key is needed and there's no proxy. No tele
 |---|---|---|
 | ✅ | Removed lines as **red blocks between editor lines** (proposed `editorInsets` API), drawn in one colour as in Grok Build (Cursor), font/line height matched, long blocks collapsed | e2e in **Grok Build (Cursor) 3.32.4** (via `~/.cursor/argv.json`) and VS Code 1.148 + screenshots |
 | ✅ | Fallback without the proposed API: red rule + "−N lines removed", hover with the old code (syntax highlighted) and Keep/Undo links; CodeLens `1 of 4 · Undo · Keep` | e2e + screenshot |
-| ✅ | Added lines green; removed words can be marked inside removed lines (`highlightWords`, off, as in Grok Build (Cursor)) | unit + e2e |
+| ✅ | Added lines green; removed words can be marked inside removed lines (`highlightWords`; off by default, like Grok Build (Cursor) does) | unit + e2e |
 | ✅ | **Pill** as in Grok Build (Cursor): `⌃ 2 of 5 ⌄ │ Undo ⌘N │ Keep`, one per file, under the change nearest to the text cursor or the mouse (counter only with 2+ changes; right-aligned) | manual in Grok Build (Cursor) 3.32 |
 | ✅ | Floating per-file **Undo File / Keep File ⌘⏎** bar at the bottom of the active editor (`editor/content`, proposed `contribEditorContentMenu`), like the per-file bar of Grok Build (Cursor), which draws its own in the breadcrumb row (extensions cannot use it) | manual in Grok Build (Cursor) 3.32 |
-| ✅ | **Follow Claude** (`followClaude`, off by default, as in Grok Build (Cursor)): a new change in a visible file is scrolled into view and briefly highlighted (never while your cursor is in a change) | e2e |
+| ✅ | **Follow Claude** (`followClaude`; off by default, like Grok Build (Cursor) does): a new change in a visible file is scrolled into view and briefly highlighted (never while your cursor is in a change) | e2e |
 | ✅ | **Review All**: every changed file in one multi-file diff editor (inline blocks are suppressed there) | e2e in Grok Build (Cursor) + screenshot |
 | ✅ | The keys of Grok Build (Cursor), taken from its 3.32 source: **Cmd/Ctrl+Y / N** (change), **Cmd/Ctrl+Enter / Cmd/Ctrl+Shift+Backspace** (file); also Cmd/Ctrl+Shift+Y / N; alternative scheme Cmd/Ctrl+Alt+Enter / Backspace | commands e2e; key presses: manual |
 | ✅ | Keep / Undo **per change, per file, all files**; Undo saves the file so Claude sees it | e2e |
@@ -90,10 +90,10 @@ The full guide, with every step also done by hand, updates, removal and troubles
 |---|---|---|
 | `storage.location` | `home` | `home` (`~/.claude/inline-diff/projects/<project>-<hash>/`, keeps the project clean) or `project` (`<git root>/.claude-review/`) |
 | `keybindingScheme` | `both` | `cursor` (Cmd+Y/N), `alt` (Cmd+Alt+Enter/Backspace), `both` |
-| `autoAdvance` | `cursor` | `cursor` (as in Grok Build (Cursor)), `hunkThenFile`, `hunk`, `off` |
+| `autoAdvance` | `cursor` | `cursor` (like Grok Build (Cursor) does), `hunkThenFile`, `hunk`, `off` |
 | `deletedLines.renderer` | `auto` | `auto`, `inset`, `decoration` |
 | `deletedLines.maxLines` | `30` | collapse longer removed blocks |
-| `hunkToolbar` | `cursor` | one pill near the cursor or mouse (`cursor`, as in Grok Build (Cursor)), under every change (`all`), at the text cursor only (`active`), or CodeLens (`off`) |
+| `hunkToolbar` | `cursor` | one pill near the cursor or mouse (`cursor`; like Grok Build (Cursor) does), under every change (`all`), at the text cursor only (`active`), or CodeLens (`off`) |
 | `floatingBar` | `true` | floating Undo File / Keep File |
 | `followClaude` | `false` | scroll to and flash Claude's new changes (Grok Build (Cursor) does not) |
 | `revealOnEdit` | `false` | open the file Claude edits (preview, focus stays; Grok Build (Cursor) does not) |
