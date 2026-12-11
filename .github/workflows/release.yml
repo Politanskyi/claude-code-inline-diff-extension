@@ -62,4 +62,4 @@ jobs:
           gh release create "$TAG" claude-inline-diff.vsix \
             --target "$SHA" \
             --title "Claude Inline Diff $TAG" \
-            --notes "Already installed (0.3.0 or later)? The extension updates itself and offers Reload Window. New install: download claude-inline-diff.vsix below, then in Cursor: Extensions → … → Install from VSIX…, and press Enter in the **Set Up** list that opens. Changes: see CHANGELOG.md."
+            --notes "Already installed (0.3.0 or later)? The extension updates itself and offers Reload Window. New install: download claude-inline-diff.vsix below, then in VS Code or Grok Build (Cursor): Extensions → … → Install from VSIX…, and press Enter in the **Set Up** list that opens. Changes: see CHANGELOG.md."

@@ -721,7 +721,7 @@ async function setUp(): Promise<void> {
     items.push({
       id: 'insets',
       label: '$(diff) Red removed-code blocks between lines',
-      description: 'like Cursor · needs a full restart',
+      description: 'like Grok Build (Cursor) · needs a full restart',
       detail: 'One line in argv.json. Without it, removed code shows as a red rule with the old code on hover.',
       picked: true,
     });
@@ -754,7 +754,7 @@ async function maybeOfferInsets(): Promise<void> {
   if (cfg<string>('deletedLines.renderer', 'auto') === 'decoration' || hasProposedApi(readArgv(), EXTENSION_ID)) return;
   await ctx.globalState.update('insetsPrompted', true);
   const pick = await vscode.window.showInformationMessage(
-    'Removed code can be drawn as red blocks between lines, like Cursor. It needs one line in argv.json and a full restart.',
+    'Removed code can be drawn as red blocks between lines, like Grok Build (Cursor). It needs one line in argv.json and a full restart.',
     'Enable…',
     'Not Now'
   );

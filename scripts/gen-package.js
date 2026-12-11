@@ -112,18 +112,18 @@ const configuration = {
     'claudeInlineDiff.autoAdvance': P(
       'string',
       'cursor',
-      'Where the cursor goes after Keep / Undo. `cursor` (like Cursor): Keep of a change moves to the next change in the same file; Undo, Keep File and Undo File stay put. `hunkThenFile`: every action moves to the next change, then the next file. `hunk`: every action moves to the next change in the file. `off`: never move.',
+      'Where the cursor goes after Keep / Undo. `cursor`, as in Grok Build (Cursor): Keep of a change moves to the next change in the same file; Undo, Keep File and Undo File stay put. `hunkThenFile`: every action moves to the next change, then the next file. `hunk`: every action moves to the next change in the file. `off`: never move.',
       { enum: ['cursor', 'hunkThenFile', 'hunk', 'off'] }
     ),
     'claudeInlineDiff.followClaude': P(
       'boolean',
       false,
-      'When Claude lands a new change in a visible file, scroll to it and briefly highlight it. Off by default, like Cursor. Never moves the view while your cursor is inside a change.'
+      'When Claude lands a new change in a visible file, scroll to it and briefly highlight it. Off by default, like Grok Build (Cursor). Never moves the view while your cursor is inside a change.'
     ),
     'claudeInlineDiff.revealOnEdit': P(
       'boolean',
       false,
-      'Open a file (preview tab, focus stays where it is) when Claude starts changing it, scrolled to the change. Off by default, like Cursor.'
+      'Open a file (preview tab, focus stays where it is) when Claude starts changing it, scrolled to the change. Off by default, like Grok Build (Cursor).'
     ),
     'claudeInlineDiff.deletedLines.renderer': P(
       'string',
@@ -138,7 +138,7 @@ const configuration = {
     'claudeInlineDiff.hunkToolbar': P(
       'string',
       'cursor',
-      'Pill under a change: `⌃ 1 of 3 ⌄ | Undo | Keep` (needs the editorInsets API). `cursor` (like Cursor): one pill, under the change nearest to where you last were, with the text cursor or the mouse; lines below it shift by one row when it moves, because extensions cannot overlay the editor. `all`: under every change. `active`: under the change at the text cursor only. `off`: use CodeLens instead.',
+      'Pill under a change: `⌃ 1 of 3 ⌄ | Undo | Keep` (needs the editorInsets API). `cursor`, as in Grok Build (Cursor): one pill, under the change nearest to where you last were, with the text cursor or the mouse; lines below it shift by one row when it moves, because extensions cannot overlay the editor. `all`: under every change. `active`: under the change at the text cursor only. `off`: use CodeLens instead.',
       { enum: ['cursor', 'all', 'active', 'off'] }
     ),
     'claudeInlineDiff.showCodeLens': P(
@@ -149,12 +149,12 @@ const configuration = {
     'claudeInlineDiff.floatingBar': P(
       'boolean',
       true,
-      "Floating **Undo File / Keep File** buttons at the bottom-right of the editor, like Cursor's per-file bar (Cursor shows two buttons there); Undo All / Keep All are in the Claude Changes list (needs the `contribEditorContentMenu` proposed API, enabled by the same argv.json line)."
+      "Floating **Undo File / Keep File** buttons at the bottom-right of the editor, like the per-file bar of Grok Build (Cursor), which shows two buttons there; Undo All / Keep All are in the Claude Changes list (needs the `contribEditorContentMenu` proposed API, enabled by the same argv.json line)."
     ),
     'claudeInlineDiff.highlightWords': P(
       'boolean',
       false,
-      'Mark changed words inside removed lines. Off by default: Cursor shows removed lines in one colour.'
+      'Mark changed words inside removed lines. Off by default: Grok Build (Cursor) shows removed lines in one colour.'
     ),
     'claudeInlineDiff.saveAfterReject': P('boolean', true, 'Save the file after Undo so Claude reads what you see.'),
     'claudeInlineDiff.absorbUserEdits': P(
@@ -293,7 +293,7 @@ Object.assign(pkg, {
   name: 'claude-inline-diff',
   displayName: 'Claude Inline Diff',
   description:
-    "Review Claude Code's edits inline, like Cursor's agent diff: red removed lines between your code, green added lines, Keep/Undo per change, file or all (Cmd+Y / Cmd+N), Claude Changes list under the chat, undo.",
+    "Review Claude Code's edits inline, like the agent diff of Grok Build (Cursor): red removed lines between your code, green added lines, Keep/Undo per change, file or all (Cmd+Y / Cmd+N), Claude Changes list under the chat, undo.",
   version: '0.5.1',
   publisher: 'inlinediff',
   license: 'MIT',
