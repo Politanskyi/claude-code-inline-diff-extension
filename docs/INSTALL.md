@@ -10,7 +10,7 @@ It works with the **official Claude Code extension** (its chat panel) and with t
 
 **Exact extension id:** `inlinediff.claude-inline-diff`
 
-> Marks in this document: ✅ checked by automated tests (unit or e2e in a real **Grok Build (Cursor) 3.32.4** and VS Code 1.148, with simulated hook payloads); 🔶 in theory only, or from documentation (see [MANUAL_TESTING.uk.md](MANUAL_TESTING.uk.md), in Ukrainian).
+> Marks in this document: ✅ checked by automated tests (unit or e2e in a real **Grok Build (Cursor) 3.32.4** and VS Code 1.148, with simulated hook payloads); 🔶 in theory only, or from documentation.
 
 ---
 

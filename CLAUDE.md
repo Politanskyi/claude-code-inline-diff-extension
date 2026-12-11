@@ -28,7 +28,7 @@ Extension id: **`inlinediff.claude-inline-diff`** (needed in `~/.cursor/argv.jso
 - `src/commits.ts` — CommitWatcher: keep on commit (see Known issues)
 - `src/update.ts` — self-update from GitHub releases (the extension cannot be on a marketplace: proposed APIs)
 - `src/extension.ts` — activation and commands
-- `docs/` — INSTALL.md (English) + INSTALL.uk.md (Ukrainian; keep both in step), MANUAL_TESTING.uk.md
+- `docs/` — INSTALL.md (English) + INSTALL.uk.md (Ukrainian; keep both in step)
 
 ## Conventions
 - Never write to the real `~/.claude` in tests: set `CLAUDE_CONFIG_DIR` / `CLAUDE_INLINE_DIFF_HOME` to temp dirs.
@@ -49,7 +49,7 @@ Extension id: **`inlinediff.claude-inline-diff`** (needed in `~/.cursor/argv.jso
 | 4 Hook install/uninstall | done (temp CLAUDE_CONFIG_DIR tests; acceptEdits offer + rollback; vscode:uninstall cleanup) |
 | 5 Rendering (insets + fallback) | done — verified in real VS Code 1.148 via e2e (insets drawn, decoration fallback); docs/media screenshots retaken live in Cursor 3.32.4 (0.1.31) |
 | 6 Controls, navigation, status bar, undo | done — e2e: accept/reject/undo/auto-advance/absorb/new-file trash/Bash/feedback/steps |
-| 7 vsix + docs | done — `npm run package` → claude-inline-diff.vsix (11 files, ~67 KB; installs via code CLI); README, docs/INSTALL.uk.md, docs/MANUAL_TESTING.uk.md |
+| 7 vsix + docs | done — `npm run package` → claude-inline-diff.vsix (11 files, ~67 KB; installs via code CLI); README, docs/INSTALL.md, docs/INSTALL.uk.md |
 | 8 Panel, Bash, steps, feedback | done — Claude Changes (files, under the Claude Code chat) + Claude Steps views, Bash via git, step revert, reveal-on-edit, reject with feedback (UserPromptSubmit/PostToolUse additionalContext) |
 
 ## Known issues / lessons
@@ -99,5 +99,5 @@ Extension id: **`inlinediff.claude-inline-diff`** (needed in `~/.cursor/argv.jso
 - e2e: 22 tests (18 checked in Cursor 3.32.4, dark + light; 22 in VS Code on macOS).
 
 ## Next ideas (not started)
-- Windows: not checked live with the Claude Code panel (the only open item in docs/MANUAL_TESTING.uk.md). CI covers it without the panel: `test/unit/windows-shell.test.ts` runs the installed hook command in Git Bash, PowerShell and cmd, and the e2e suite runs in VS Code on Windows. Without Node the hook command is shell syntax (works in Git Bash only); no form works in all three shells.
+- Windows: not checked live with the Claude Code panel (everything else was checked live on macOS, Cursor 3.32.4 + Claude Code 2.1.332, 2026-11-27). CI covers it without the panel: `test/unit/windows-shell.test.ts` runs the installed hook command in Git Bash, PowerShell and cmd, and the e2e suite runs in VS Code on Windows. Without Node the hook command is shell syntax (works in Git Bash only); no form works in all three shells.
 - Optional Stop-hook delivery of feedback.
