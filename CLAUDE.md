@@ -28,7 +28,7 @@ Extension id: **`inlinediff.claude-inline-diff`** (needed in `~/.cursor/argv.jso
 - `src/commits.ts` — CommitWatcher: keep on commit (see Known issues)
 - `src/update.ts` — self-update from GitHub releases (the extension cannot be on a marketplace: proposed APIs)
 - `src/extension.ts` — activation and commands
-- `docs/` — RESEARCH.md, INSTALL.md (English) + INSTALL.uk.md (Ukrainian; keep both in step), MANUAL_TESTING.uk.md
+- `docs/` — INSTALL.md (English) + INSTALL.uk.md (Ukrainian; keep both in step), MANUAL_TESTING.uk.md
 
 ## Conventions
 - Never write to the real `~/.claude` in tests: set `CLAUDE_CONFIG_DIR` / `CLAUDE_INLINE_DIFF_HOME` to temp dirs.
@@ -42,7 +42,7 @@ Extension id: **`inlinediff.claude-inline-diff`** (needed in `~/.cursor/argv.jso
 ## Progress
 | Stage | Status |
 |---|---|
-| 0 Research (docs/RESEARCH.md) | done |
+| 0 Research | done |
 | 1 Scaffold (esbuild, lint, prettier, vitest, CI) | done |
 | 2 Diff core + model | done (29 tests) |
 | 3 Hook + store | done (simulated CLI/extension payloads, bundled script over stdin, Bash via git) |
