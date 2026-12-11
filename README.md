@@ -8,6 +8,8 @@ Works in **VS Code** and **Grok Build (Cursor)**, with the **official Claude Cod
 Cursor was renamed Grok Build on 30 November 2026; it is the same editor inside (settings in `~/.cursor`, the `cursor` command still works next to the new `grok-build`).
 It uses Claude Code hooks, so no API key is needed and there's no proxy. No telemetry; the only network use is the update check against this repository's releases, which you can switch off.
 
+*Not affiliated with or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic.*
+
 ![Inline diff in Cursor 3.32.4](docs/media/cursor-inline-diff.png)
 
 *Cursor 3.32.4, Cursor Dark, a real edit from the Claude Code panel: red removed blocks between the lines, one Cursor-style `⌃ 5 of 5 ⌄ │ Undo ⌘N │ Keep` pill under the change nearest the cursor, the floating **Undo File / Keep File ⌘⏎** bar, and the **Claude Changes** list under the chat with Undo All / Keep All / Review.*
@@ -160,8 +162,4 @@ See [CLAUDE.md](CLAUDE.md) for architecture notes and progress.
 
 ## Credits & license
 
-MIT. The diff engine and review math (`src/core/diff.ts`, `src/core/model.ts`) are ported from
-[claude-code-inline-review](https://github.com/broosk1993/claude-code-inline-review) by Brusk Awat (MIT, see
-`THIRD_PARTY_LICENSE_claude-code-inline-review.txt`).
-
-The editorInsets idea was inspired by *hunker*. No code from that project was used (it is unlicensed), and the inset renderer here is an independent implementation.
+MIT. The diff engine is ported from [claude-code-inline-review](https://github.com/broosk1993/claude-code-inline-review) by Brusk Awat (MIT, see `THIRD_PARTY_LICENSE_claude-code-inline-review.txt`).
