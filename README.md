@@ -45,7 +45,7 @@ It uses Claude Code hooks, so no API key is needed and there's no proxy. No tele
 | ✅ | **Bash edits** (sed, codemods, formatters…) detected in git repos via `git status` before/after: the chat's project, the repo a command `cd`-s into, repos the chat already changed | unit + e2e |
 | ✅ | **Undo with feedback** (editor context menu, *Undo Change with Feedback for Claude…*): the reason reaches Claude with your next message (UserPromptSubmit `additionalContext`), or after its next tool call if it is still working | unit + e2e (hook output) |
 | ✅ | The agent of Grok Build (Cursor) is ignored (`cursor_version` in the payload) | unit + e2e |
-| ✅ | **Updates itself** from this repository's GitHub releases (a .vsix install is never updated by the editor): downloads the new `.vsix`, checks its SHA-256, installs it and offers Reload Window; `update`: `install` / `notify` / `off` | unit (versions, release choice) + live in Grok Build (Cursor) 3.32.4 (0.2.3 → 0.2.4) |
+| ✅ | **Updates itself** from this repository's GitHub releases (a .vsix install is never updated by the editor): downloads the new `.vsix`, checks its SHA-256, installs it and offers Reload Window; `update`: `install` / `notify` / `off` | unit (versions, release choice) + live in Grok Build (Cursor) 3.32.4 |
 | ✅ | Safe hook install/uninstall: one backup (older ones removed), permissions preserved, symlinks followed, invalid JSON never overwritten, foreign hooks untouched; `vscode:uninstall` cleanup; **Remove Completely** undoes everything the extension wrote (hook, modes, `argv.json` line, added shortcuts, snapshots, stored state, backups) | unit (temp `CLAUDE_CONFIG_DIR`); the command: manual |
 | ✅ | Snapshots outside the project, one folder per project under `~/.claude/inline-diff/projects/` (or, by setting, in the project's `.claude-review/`, which ignores itself in git); switching moves them | unit |
 | ✅ | Files outside the project are reviewed too (snapshots in `~/.claude/inline-diff/store/`; unreviewed ones expire after `stepRetentionDays`), except Claude Code's own working folders `projects/`, `plans/`, `todos/` under `~/.claude`; as in Grok Build (Cursor), a change belongs to the chat that made it: it is listed and highlighted only in that chat's window, not in the window of the project the file lives in | unit |
@@ -122,7 +122,7 @@ The full guide, with every step also done by hand, updates, removal and troubles
 | Next / previous file | Alt+L / Alt+H (also Ctrl+Alt+PageDown / PageUp, Cmd+Alt on macOS) | same |
 | Revert the last Keep / Undo | Cmd/Ctrl+Z (right after it) | same |
 
-These keys apply only while the text cursor is inside a Claude change (file keys: while the file has changes).
+Keep / Undo keys apply only while the text cursor is inside a Claude change (file keys: while the file has changes), navigation keys only while there are changes.
 Anywhere else, Cmd+N still means *New File* and Cmd+Y still means *Redo*.
 
 ## Known limits
@@ -148,7 +148,7 @@ Anywhere else, Cmd+N still means *New File* and Cmd+Y still means *Redo*.
 
 ```bash
 npm run build      # esbuild → dist/extension.js, dist/hook.js, dist/uninstall.js
-npm test           # vitest (unit: diff, model, regions, store, hook, setup, argv, keybindings, layout, iconTheme, render, manifest)
+npm test           # vitest unit tests (test/unit; run the build first, or the bundled hook's tests are skipped)
 npm run lint && npm run format:check && npm run typecheck
 xvfb-run -a -s "-screen 0 1600x1000x24" npm run test:e2e   # real VS Code, simulated Claude hook payloads
 CID_EDITOR=/path/to/cursor xvfb-run -a npm run test:e2e        # same suite in Grok Build (Cursor) (unpacked .deb/AppImage)

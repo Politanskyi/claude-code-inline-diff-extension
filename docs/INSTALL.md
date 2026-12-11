@@ -45,7 +45,7 @@ Set Up can be run at any time: Cmd/Ctrl+Shift+P → **Claude Inline Diff: Set Up
 
 - VS Code ≥ 1.94 for the Claude Code panel (the Claude Code extension itself supports nothing older; with the CLI alone 1.90 is enough), or Grok Build (Cursor).
 - The official **Claude Code** extension (`anthropic.claude-code`), signed in.
-- Node.js ≥ 18, only if you build the `.vsix` yourself (a ready-made file is in the releases).
+- Node.js 20 or newer, only if you build the `.vsix` yourself (a ready-made file is in the releases).
   - Node is preferred for the hook but not required. If `node` is not on PATH, the hook is run by the editor itself in Node mode (`ELECTRON_RUN_AS_NODE=1`). ✅ on Linux/macOS (sh). On Windows this fallback works only in Git Bash (Claude Code's default shell on Windows; ✅ checked in CI), not in PowerShell or cmd, so on Windows installing Node.js is the better choice.
 - `git`, only if you want to see the edits Claude makes through Bash.
 
