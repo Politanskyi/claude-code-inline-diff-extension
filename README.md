@@ -4,7 +4,8 @@ Review **Claude Code's** edits the way Cursor's agent shows its own: **right in 
 Removed code appears as red blocks between your lines, and added code is green.
 **Keep** or **Undo** each change, a whole file, or everything, with Cursor's own keys (**Cmd/Ctrl+Y**, **Cmd/Ctrl+N**, **Cmd/Ctrl+Enter**, **Cmd/Ctrl+Shift+Backspace**). There's no separate diff tab.
 
-Works in **VS Code** and **Cursor (Grok Build)**, with the **official Claude Code extension** (its chat panel) and with the Claude Code CLI.
+Works in **VS Code** and **Grok Build (Cursor)**, with the **official Claude Code extension** (its chat panel) and with the Claude Code CLI.
+Cursor was renamed Grok Build on 30 November 2026; it is the same editor inside (settings in `~/.cursor`, the `cursor` command still works next to the new `grok-build`).
 It uses Claude Code hooks, so no API key is needed and there's no proxy. No telemetry; the only network use is the update check against this repository's releases, which you can switch off.
 
 ![Inline diff in Cursor 3.32.4](docs/media/cursor-inline-diff.png)
@@ -70,17 +71,17 @@ Claude Code (panel or CLI)                               Cursor / VS Code
 ## Install
 
 1. Download `claude-inline-diff.vsix` from the [latest release](https://github.com/Politanskyi/claude-code-inline-diff-extension/releases/latest).
-2. In VS Code or Cursor (Grok Build): **Extensions** → `…` → **Install from VSIX…**.
-3. The **Set Up** list opens by itself with everything ticked and explained: the Claude Code hook, *Edit automatically*, and red removed-code blocks (one line in `argv.json`: `~/.vscode/` for VS Code, `~/.cursor/` for Cursor, the data folder of a portable install). Press Enter.
-4. Click **Quit …** (it carries your editor's name: *Quit Visual Studio Code*, *Quit Cursor*, …) and start it again (the red blocks need a full restart; *Reload Window* is not enough).
-5. Cursor (Grok Build) only, once: put the Claude Code chat in the right side bar — **Claude Code: Open in Side Bar**, then **View: Move View** → **Claude Code** → **New Secondary Side Bar Entry**, then **Claude Inline Diff: Show Claude Changes Under the Claude Code Chat**. VS Code (1.106+) already shows the chat on the right with the list under it.
+2. In VS Code or Grok Build (Cursor): **Extensions** → `…` → **Install from VSIX…**.
+3. The **Set Up** list opens by itself with everything ticked and explained: the Claude Code hook, *Edit automatically*, and red removed-code blocks (one line in `argv.json`: `~/.vscode/` for VS Code, `~/.cursor/` for Grok Build (Cursor), the data folder of a portable install). Press Enter.
+4. Click **Quit …** (it carries your editor's name: *Quit Visual Studio Code*; in Grok Build *Quit Cursor* or *Quit Grok Build*, depending on the version) and start it again (the red blocks need a full restart; *Reload Window* is not enough).
+5. Grok Build (Cursor) only, once: put the Claude Code chat in the right side bar — **Claude Code: Open in Side Bar**, then **View: Move View** → **Claude Code** → **New Secondary Side Bar Entry**, then **Claude Inline Diff: Show Claude Changes Under the Claude Code Chat**. VS Code (1.106+) already shows the chat on the right with the list under it.
 6. Start a **new** Claude Code chat: its edits show inline and in **Claude Changes** under the chat.
 
 Later versions install themselves (setting `update`; **Check for Updates** asks at once), you only reload the window when offered.
 
 Untick the red blocks and removed code shows as a red rule with a hover instead; the extension offers them again after the first change.
 
-The full guide, with every step done by hand, is in Ukrainian: **[docs/INSTALL.uk.md](docs/INSTALL.uk.md)**. Building it yourself: `npm ci && npm run package`.
+The full guide, with every step also done by hand, updates, removal and troubleshooting: **[docs/INSTALL.md](docs/INSTALL.md)** (Ukrainian: [docs/INSTALL.uk.md](docs/INSTALL.uk.md)). Building it yourself: `npm ci && npm run package`.
 
 ## Settings (`claudeInlineDiff.*`)
 

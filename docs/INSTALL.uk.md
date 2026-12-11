@@ -1,8 +1,10 @@
-# Claude Inline Diff: встановлення у VS Code і Cursor (Grok Build)
+# Claude Inline Diff: встановлення у VS Code і Grok Build (Cursor)
+
+*English: [INSTALL.md](INSTALL.md)*
 
 Розширення показує правки Claude Code прямо у файлі, як у агента Cursor. Видалений код з'являється червоними блоками між рядками, доданий підсвічується зеленим. Кожну зміну можна залишити (**Keep**, Cmd/Ctrl+Y) або скасувати (**Undo**, Cmd/Ctrl+N). Назви, клавіші й кольори взяті з коду самого Cursor 3.32.
 
-Працює у **VS Code** і в **Cursor (Grok Build)**. Майже все однакове; де редактори відрізняються, це позначено окремо. Cursor тепер називається ще й Grok Build, але програма й шляхи лишилися ті самі (`Cursor.app`, тека `~/.cursor`, перевірено на Cursor 3.33), тому нижче він — «Cursor (Grok Build)».
+Працює у **VS Code** і в **Grok Build (Cursor)**. Майже все однакове; де редактори відрізняються, це позначено окремо. 30 листопада 2026 року Cursor перейменували на Grok Build, але всередині це той самий редактор: тека налаштувань лишилась `~/.cursor`, команда `cursor` у терміналі працює далі (поруч з'явилась `grok-build`; перевірено на 3.34.8). Тому нижче він — «Grok Build (Cursor)».
 
 Воно працює з **офіційним розширенням Claude Code** (його панеллю чату) і з CLI. API-ключ і проксі не потрібні: розширення читає дані з хуків Claude Code. Телеметрії немає; у мережу воно звертається лише щоб перевірити оновлення на GitHub (вимикається, див. розділ 9).
 
@@ -15,17 +17,17 @@
 ## Швидкий старт
 
 1. Завантажте `claude-inline-diff.vsix` з [останнього релізу](https://github.com/Politanskyi/claude-code-inline-diff-extension/releases/latest).
-2. У VS Code або Cursor (Grok Build): панель **Extensions** → меню `…` → **Install from VSIX…** → виберіть файл.
+2. У VS Code або Grok Build (Cursor): панель **Extensions** → меню `…` → **Install from VSIX…** → виберіть файл.
 3. Одразу відкриється список **Set Up Claude Inline Diff**. Усі пункти вже відмічені, під кожним пояснення:
    - **Claude Code hook** — щоб розширення бачило правки Claude (кілька записів у `~/.claude/settings.json`, з резервною копією);
    - **Let Claude edit automatically** — правки одразу лягають у файл, і ви переглядаєте їх тут, а не підтверджуєте кожну в diff-вкладці Claude;
    - **Red removed-code blocks between lines** — видалений код червоними блоками між рядками, як у Cursor (один рядок в `argv.json`).
 
    Натисніть Enter. Зайвий пункт можна зняти пробілом.
-4. Натисніть у повідомленні кнопку **Quit …** з назвою вашого редактора (**Quit Visual Studio Code**, **Quit Cursor** чи інша, якщо редактор називається інакше) і запустіть його знову (повний перезапуск потрібен для червоних блоків; хук працює й без нього).
-5. **Лише в Cursor (Grok Build):** поставте чат Claude Code у праву панель, а список **Claude Changes** під нього (робиться один раз, Cursor запам'ятовує це для всіх проєктів). У VS Code від 1.106 цей крок не потрібен: там чат Claude Code одразу стоїть у правій панелі, а список під ним (у старіших VS Code Claude Code ставить чат у власну вкладку зліва). Cursor не дає розширенням ставити свої панелі праворуч, тож спершу чат Claude Code відкривається вкладкою редактора, а його секція і список Claude Changes стоять унизу Explorer зліва:
+4. Натисніть у повідомленні кнопку **Quit …** з назвою вашого редактора (**Quit Visual Studio Code**, у Grok Build — **Quit Cursor** або **Quit Grok Build**, залежно від версії) і запустіть його знову (повний перезапуск потрібен для червоних блоків; хук працює й без нього).
+5. **Лише в Grok Build (Cursor):** поставте чат Claude Code у праву панель, а список **Claude Changes** під нього (робиться один раз, редактор запам'ятовує це для всіх проєктів). У VS Code від 1.106 цей крок не потрібен: там чат Claude Code одразу стоїть у правій панелі, а список під ним (у старіших VS Code Claude Code ставить чат у власну вкладку зліва). Grok Build не дає розширенням ставити свої панелі праворуч, тож спершу чат Claude Code відкривається вкладкою редактора, а його секція і список Claude Changes стоять унизу Explorer зліва:
    1. Cmd/Ctrl+Shift+P → **Claude Code: Open in Side Bar**. Чат розгорнеться в секції **Claude Code** унизу Explorer, і надалі Claude Code відкриватиметься там, а не вкладкою.
-   2. Cmd/Ctrl+Shift+P → **View: Move View** → **Claude Code** → **New Secondary Side Bar Entry**. Чат стане окремою вкладкою **Claude Code** у правій панелі, поруч з агентом Cursor.
+   2. Cmd/Ctrl+Shift+P → **View: Move View** → **Claude Code** → **New Secondary Side Bar Entry**. Чат стане окремою вкладкою **Claude Code** у правій панелі, поруч з агентом Grok Build.
    3. Cmd/Ctrl+Shift+P → **Claude Inline Diff: Show Claude Changes Under the Claude Code Chat**. Список Claude Changes стане під чатом.
 6. Почніть **нову розмову** в панелі Claude Code і попросіть щось змінити. Правки з'являться прямо у файлі й у списку **Claude Changes** під чатом.
 
@@ -41,7 +43,7 @@ Set Up можна запустити будь-коли: Cmd/Ctrl+Shift+P → **C
 
 ## 1. Що потрібно
 
-- VS Code ≥ 1.94 для панелі Claude Code (менше не підтримує саме розширення Claude Code; з одним лише CLI досить 1.90) або Cursor (Grok Build).
+- VS Code ≥ 1.94 для панелі Claude Code (менше не підтримує саме розширення Claude Code; з одним лише CLI досить 1.90) або Grok Build (Cursor).
 - Офіційне розширення **Claude Code** (`anthropic.claude-code`), у яке ви вже увійшли з корпоративною підпискою.
 - Node.js ≥ 18, лише якщо збираєте `.vsix` самі (готовий файл є в релізах).
   - Для роботи хука Node бажаний, але не обов'язковий. Якщо `node` немає в PATH, хук запускається самим редактором у режимі Node (`ELECTRON_RUN_AS_NODE=1`). ✅ на Linux/macOS (sh). На Windows цей запасний шлях працює лише в Git Bash (типова оболонка Claude Code на Windows; ✅ перевірено в CI), а в PowerShell і cmd — ні, тому на Windows краще встановити Node.js.
@@ -62,11 +64,11 @@ npm run package     # → claude-inline-diff.vsix у корені проєкту
 
 ```bash
 code --install-extension claude-inline-diff.vsix     # VS Code
-cursor --install-extension claude-inline-diff.vsix   # Cursor (Grok Build)
+grok-build --install-extension claude-inline-diff.vsix   # Grok Build (стара команда cursor теж працює)
 ```
 
 Якщо команда не знайдена, є два варіанти:
-- на macOS виконайте **Cmd+Shift+P → "Shell Command: Install 'code' command in PATH"** (у Cursor — `'cursor'`); на Windows і Linux команду додає інсталятор;
+- на macOS виконайте **Cmd+Shift+P → "Shell Command: Install 'code' command in PATH"** (у Grok Build (Cursor) — така сама команда для свого редактора); на Windows і Linux команду додає інсталятор;
 - або відкрийте панель Extensions → меню `…` → **Install from VSIX…** і виберіть файл.
 
 ## 4. Увімкнути червоні блоки між рядками (proposed API `editorInsets`)
@@ -80,7 +82,7 @@ cursor --install-extension claude-inline-diff.vsix   # Cursor (Grok Build)
 | | macOS / Linux | Windows |
 |---|---|---|
 | VS Code | `~/.vscode/argv.json` | `%USERPROFILE%\.vscode\argv.json` |
-| Cursor (Grok Build) | `~/.cursor/argv.json` | `%USERPROFILE%\.cursor\argv.json` |
+| Grok Build (Cursor) | `~/.cursor/argv.json` | `%USERPROFILE%\.cursor\argv.json` |
 
 Портативна збірка (`VSCODE_PORTABLE`) тримає `argv.json` у власній теці даних; розширення знаходить його там само (✅ перевірено на портативному VS Code 1.149).
 
@@ -130,7 +132,7 @@ cursor --install-extension claude-inline-diff.vsix   # Cursor (Grok Build)
 
 - Попросіть Claude щось змінити. Змінені файли з'являться в списку **Claude Changes** під чатом. Відкрийте файл (клік у списку), і зміни будуть підсвічені просто в ньому.
 - Курсор у зміні: **Cmd/Ctrl+Y** залишає (Keep), **Cmd/Ctrl+N** скасовує (Undo). Як у Cursor, після Keep курсор переходить до наступної зміни в цьому ж файлі; після Undo, Keep File і Undo File лишається на місці.
-- Навігація, як у Cursor: **Alt+J / Alt+K** — наступна / попередня зміна у файлі, **Alt+L / Alt+H** — наступний / попередній файл. Лише в Cursor: поки його агент має неприйняті зміни, Alt+L перехоплює сам Cursor (його «Go to Next Diff File» має вищий пріоритет за будь-яке розширення) і переходить між файлами Cursor; тоді для файлів Claude є Cmd+Alt+PageDown / PageUp.
+- Навігація, як у Cursor: **Alt+J / Alt+K** — наступна / попередня зміна у файлі, **Alt+L / Alt+H** — наступний / попередній файл. Лише в Grok Build (Cursor): поки його агент має неприйняті зміни, Alt+L перехоплює сам редактор (його «Go to Next Diff File» має вищий пріоритет за будь-яке розширення) і переходить між файлами Cursor; тоді для файлів Claude є Cmd+Alt+PageDown / PageUp.
 - Весь файл: **Cmd/Ctrl+Enter** залишає, **Cmd/Ctrl+Shift+Backspace** скасовує (як у Cursor). Працюють і Cmd/Ctrl+Shift+Y / N.
 - Під зміною, найближчою до курсора або миші, справа є «пігулка», як у Cursor: **⌃ 2 of 5 ⌄ │ Undo ⌘N │ Keep** (одна на файл; лічильник лише коли змін кілька), того ж розміру й кольорів, що в Cursor. Розширення не може накласти її поверх коду, тому вона займає власний рядок, і текст нижче зсувається, коли вона переходить до іншої зміни. Стрілки перемикають зміни. «Undo з поясненням» (причину отримає Claude разом із вашим наступним повідомленням) є в контекстному меню на зміні.
 - Унизу активного редактора плавають кнопки **Undo File / Keep File ⌘⏎** для поточного файлу (Cursor показує свої такі ж у рядку з назвою файлу, але розширенням туди не можна). У файлі без змін Claude (коли зміни є в інших) там **Keep all changes / Review Next File**.
@@ -161,7 +163,7 @@ cursor --install-extension claude-inline-diff.vsix   # Cursor (Grok Build)
 
 ```bash
 git pull && npm ci && npm run package
-code --install-extension claude-inline-diff.vsix --force     # або cursor …
+code --install-extension claude-inline-diff.vsix --force     # або grok-build / cursor …
 ```
 
 Після цього перезавантажте вікна редактора (**Developer: Reload Window**); повний перезапуск потрібен лише після зміни `argv.json`. Вікно, яке ви не перезавантажили, працює на старій версії. Скрипт хука оновиться автоматично при першому старті нової версії. Перевірити: **Show Hook Status**.
@@ -184,7 +186,7 @@ code --install-extension claude-inline-diff.vsix --force     # або cursor …
 find ~/projects -type d -name .claude-review -prune -exec rm -rf {} +
 ```
 
-Страховка: при видаленні розширення й наступному перезапуску VS Code запускає скрипт `vscode:uninstall`, який прибирає хук і `permissions.defaultMode`. ✅ за документацією VS Code і тестом скрипта; 🔶 чи виконує його Cursor, не перевірено. Тому команда вище надійніша.
+Страховка: при видаленні розширення й наступному перезапуску VS Code запускає скрипт `vscode:uninstall`, який прибирає хук і `permissions.defaultMode`. ✅ за документацією VS Code і тестом скрипта; 🔶 чи виконує його Grok Build (Cursor), не перевірено. Тому команда вище надійніша.
 
 Ручне прибирання, якщо команди недоступні: відкрийте `~/.claude/settings.json` і видаліть усі об'єкти, у яких `command` містить `claude-inline-diff-hook.js`. Потім видаліть сам файл `~/.claude/hooks/claude-inline-diff-hook.js`.
 
@@ -199,5 +201,5 @@ find ~/projects -type d -name .claude-review -prune -exec rm -rf {} +
   - у панелі Claude Code → Customize → Hooks мають бути наші хуки;
   - зміну показує вікно того чату, який її зробив: файл іншого проєкту шукайте в списку вікна, де працює цей чат, а не у вікні проєкту, де файл лежить;
   - правки через Bash видно лише в git-репозиторії; якщо команда сама змінила файл і одразу закомітила його (`sed … && git commit`), git не бачить різниці, і така зміна на рев'ю не потрапляє.
-- Червоних блоків немає, лише риска: `argv.json` не підхопився. Повністю перезапустіть редактор і перевірте id та файл: `~/.vscode/argv.json` для VS Code, `~/.cursor/argv.json` для Cursor (Grok Build).
-- Cursor (Grok Build): список **Claude Changes** не під чатом — виконайте **Claude Inline Diff: Show Claude Changes Under the Claude Code Chat** (а якщо сам чат не в правій панелі, див. крок 5 швидкого старту).
+- Червоних блоків немає, лише риска: `argv.json` не підхопився. Повністю перезапустіть редактор і перевірте id та файл: `~/.vscode/argv.json` для VS Code, `~/.cursor/argv.json` для Grok Build (Cursor).
+- Grok Build (Cursor): список **Claude Changes** не під чатом — виконайте **Claude Inline Diff: Show Claude Changes Under the Claude Code Chat** (а якщо сам чат не в правій панелі, див. крок 5 швидкого старту).

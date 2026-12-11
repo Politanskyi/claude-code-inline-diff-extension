@@ -28,7 +28,7 @@ Extension id: **`inlinediff.claude-inline-diff`** (needed in `~/.cursor/argv.jso
 - `src/commits.ts` — CommitWatcher: keep on commit (see Known issues)
 - `src/update.ts` — self-update from GitHub releases (the extension cannot be on a marketplace: proposed APIs)
 - `src/extension.ts` — activation and commands
-- `docs/` — RESEARCH.md, INSTALL.uk.md, MANUAL_TESTING.uk.md
+- `docs/` — RESEARCH.md, INSTALL.md (English) + INSTALL.uk.md (Ukrainian; keep both in step), MANUAL_TESTING.uk.md
 
 ## Conventions
 - Never write to the real `~/.claude` in tests: set `CLAUDE_CONFIG_DIR` / `CLAUDE_INLINE_DIFF_HOME` to temp dirs.
@@ -65,6 +65,7 @@ Extension id: **`inlinediff.claude-inline-diff`** (needed in `~/.cursor/argv.jso
 - Minimap: stable decoration API has no minimap colour; only the overview ruler (scrollbar) is marked.
 
 ## Verified in Cursor
+- Cursor was renamed Grok Build on 2026-11-30. Checked in 3.34.8 (Linux .deb, macOS .dmg name): the launcher / desktop entry says *Grok Build* and the macOS download is `GrokBuild-darwin-universal.dmg`, but `product.json` still has `nameShort`/`nameLong` `Cursor`, `dataFolderName` `.cursor` (so `~/.cursor/argv.json`), and the CLI is `cursor` with a new `grok-build` next to it (the same script). Docs call it "Grok Build (Cursor)"; "Quit …" may read *Quit Cursor* or *Quit Grok Build* (VS Code takes it from `nameLong`; not checked on a Mac).
 - Cursor 3.32.4 (VS Code 1.147 base), Linux .deb unpacked: `CID_EDITOR=<cursor binary> xvfb-run -a npm run test:e2e` → 17/17 (now 18 tests; macOS Cursor 3.32.4: 18/18).
   Insets work via `~/.cursor/argv.json` (tested with a temp HOME) and via `--enable-proposed-api`; without either → decoration fallback, all tests pass.
 - Cursor 3 shows a login overlay inside the workbench window; e2e passes `--skip-onboarding` (Cursor-only CLI flag) for screenshots.
