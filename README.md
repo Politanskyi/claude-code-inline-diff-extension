@@ -125,8 +125,6 @@ The full guide, with every step also done by hand, updates, removal and troubles
 These keys apply only while the text cursor is inside a Claude change (file keys: while the file has changes).
 Anywhere else, Cmd+N still means *New File* and Cmd+Y still means *Redo*.
 
-They never fire while the Claude panel has focus, so they don't clash with the official extension's shortcuts (e.g. its opt-in Cmd+N *New conversation*). See [docs/RESEARCH.md §6](docs/RESEARCH.md).
-
 ## Known limits
 
 - `editorInsets` is a **proposed API**. It needs the `argv.json` line and a full restart, it can't be published to the Marketplace, and it may change.
