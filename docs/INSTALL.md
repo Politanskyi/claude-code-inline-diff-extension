@@ -24,7 +24,7 @@ It works with the **official Claude Code extension** (its chat panel) and with t
    - **Red removed-code blocks between lines**: removed code as red blocks between the lines, as in Grok Build (Cursor) (one line in `argv.json`).
 
    Press Enter. Untick anything you don't want with Space.
-4. In the notification, click the **Quit …** button with your editor's name (**Quit Visual Studio Code**; in Grok Build (Cursor) **Quit Cursor** or **Quit Grok Build**, depending on the version) and start the editor again (the red blocks need a full restart; the hook works without it).
+4. In the notification, click **Quit** and start the editor again (the red blocks need a full restart; the hook works without it).
 5. **Grok Build (Cursor) only:** put the Claude Code chat in the right side bar, with the **Claude Changes** list under it (done once; the editor remembers it for every project). VS Code 1.106+ needs no such step: the Claude Code chat is already in the right side bar with the list under it (older VS Code puts the chat in its own tab on the left). Grok Build (Cursor) does not let extensions put their views on the right, so at first the Claude Code chat opens as an editor tab, and its section and the Claude Changes list sit at the bottom of Explorer on the left:
    1. Cmd/Ctrl+Shift+P → **Claude Code: Open in Side Bar**. The chat opens in the **Claude Code** section at the bottom of Explorer, and from then on Claude Code opens there, not as a tab.
    2. Cmd/Ctrl+Shift+P → **View: Move View** → **Claude Code** → **New Secondary Side Bar Entry**. The chat becomes its own **Claude Code** tab in the right side bar, next to the agent of Grok Build (Cursor).
@@ -177,7 +177,7 @@ Then reload the editor's windows (**Developer: Reload Window**); a full restart 
 - all snapshots and history (`~/.claude/inline-diff/` and `.claude-review/` in the open project);
 - the extension's saved state in the editor (including a downloaded update, if one is left) and our backups (`*.bak-claude-inline-diff*`).
 
-One backup of `settings.json`, as it was before the removal, is left; its path is in the final message, and you can delete it by hand. Then click **Uninstall Extension**, and then **Quit …** with your editor's name. Claude's edits that were waiting for review stay in the files, just without the review.
+One backup of `settings.json`, as it was before the removal, is left; its path is in the final message, and you can delete it by hand. Then click **Uninstall Extension**, and then **Quit**. Claude's edits that were waiting for review stay in the files, just without the review.
 
 If you only want to switch the review off and keep the extension and the snapshots: **Uninstall Claude Code Hook** (removes the hook and the permission modes; offers to delete the snapshots separately).
 

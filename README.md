@@ -74,7 +74,7 @@ Claude Code (panel or CLI)                  Grok Build (Cursor) / VS Code
 1. Download `claude-inline-diff.vsix` from the [latest release](https://github.com/Politanskyi/claude-code-inline-diff-extension/releases/latest).
 2. In VS Code or Grok Build (Cursor): **Extensions** → `…` → **Install from VSIX…**.
 3. The **Set Up** list opens by itself with everything ticked and explained: the Claude Code hook, *Edit automatically*, and red removed-code blocks (one line in `argv.json`: `~/.vscode/` for VS Code, `~/.cursor/` for Grok Build (Cursor), the data folder of a portable install). Press Enter.
-4. Click **Quit …** (it carries your editor's name: *Quit Visual Studio Code*; in Grok Build (Cursor) *Quit Cursor* or *Quit Grok Build*, depending on the version) and start it again (the red blocks need a full restart; *Reload Window* is not enough).
+4. Click **Quit** and start the editor again (the red blocks need a full restart; *Reload Window* is not enough).
 5. Grok Build (Cursor) only, once: put the Claude Code chat in the right side bar — **Claude Code: Open in Side Bar**, then **View: Move View** → **Claude Code** → **New Secondary Side Bar Entry**, then **Claude Inline Diff: Show Claude Changes Under the Claude Code Chat**. VS Code (1.106+) already shows the chat on the right with the list under it.
 6. Start a **new** Claude Code chat: its edits show inline and in **Claude Changes** under the chat.
 
