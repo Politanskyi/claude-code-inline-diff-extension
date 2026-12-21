@@ -735,7 +735,7 @@ export function sessionStepPaths(storeDir: string, sessionId: string): string[] 
   const out = new Set<string>();
   try {
     for (const t of fs.readdirSync(root)) {
-      if (!t.startsWith('t')) continue;
+      if (!t.startsWith('t') && t !== ORIGIN) continue;
       let files: string[] = [];
       try {
         files = fs.readdirSync(path.join(root, t, 'files'));
@@ -796,10 +796,71 @@ export function removeStep(step: Step): void {
   rm(step.dir);
 }
 
-/** Drops steps older than `maxAgeMs` (housekeeping). */
+// A chat's history (the files it changed, each with its text from before the chat) must outlive its old steps: a
+// chat can run for weeks. So before a step is pruned, the first snapshot of each of its files moves to the chat's
+// `origin` folder: one snapshot per file per chat, however long the chat. It goes with the chat's folder.
+const ORIGIN = 'origin';
+
+/** What is left of a chat's pruned steps: each file's snapshot from before the chat first touched it. */
+export interface SessionOrigin {
+  sessionId: string;
+  storeDir: string;
+  files: StepFile[];
+}
+
+function keepOrigin(step: Step): void {
+  if (!step.files.length) return;
+  const dir = path.join(path.dirname(step.dir), ORIGIN);
+  try {
+    if (!fs.existsSync(path.join(dir, 'meta.json'))) writeJsonExclusive(path.join(dir, 'meta.json'), { sessionId: step.sessionId });
+    // First writer wins, and steps are pruned oldest first: the earliest snapshot stays.
+    for (const f of step.files) {
+      const file = path.join(dir, 'files', fileNameFor(f.path) + '.json');
+      if (!fs.existsSync(file)) writeJsonExclusive(file, f);
+    }
+  } catch {
+    /* best effort */
+  }
+}
+
+export function loadOrigins(storeDir: string): SessionOrigin[] {
+  const root = path.join(storeDir, 'steps');
+  const out: SessionOrigin[] = [];
+  let sessions: string[] = [];
+  try {
+    sessions = fs.readdirSync(root);
+  } catch {
+    return out;
+  }
+  for (const s of sessions) {
+    const dir = path.join(root, s, ORIGIN);
+    const meta = readJson<{ sessionId?: string }>(path.join(dir, 'meta.json'));
+    if (!meta || typeof meta.sessionId !== 'string') continue;
+    const files: StepFile[] = [];
+    try {
+      for (const f of fs.readdirSync(path.join(dir, 'files'))) {
+        const sf = readJson<StepFile>(path.join(dir, 'files', f));
+        if (sf && typeof sf.path === 'string') files.push(sf);
+      }
+    } catch {
+      /* none */
+    }
+    if (files.length) out.push({ sessionId: meta.sessionId, storeDir, files });
+  }
+  return out;
+}
+
+/**
+ * Drops steps older than `maxAgeMs` (housekeeping): they can no longer be reverted one by one. What the chat's
+ * history needs of them stays (see keepOrigin).
+ */
 export function pruneSteps(storeDir: string, maxAgeMs: number, now = Date.now()): void {
   // With the steps that changed no file: nothing else would ever remove them.
-  for (const s of loadSteps(storeDir, true)) if (now - s.ts > maxAgeMs) removeStep(s);
+  const old = loadSteps(storeDir, true).filter((s) => now - s.ts > maxAgeMs);
+  for (const s of old.sort((a, b) => a.ts - b.ts)) {
+    keepOrigin(s);
+    removeStep(s);
+  }
   // A chat's folder with only its state file left (every prompt writes one, also in the global store for chats
   // that never touch a file outside their project): without this they would pile up for good.
   const root = path.join(storeDir, 'steps');

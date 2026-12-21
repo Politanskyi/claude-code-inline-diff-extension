@@ -167,7 +167,7 @@ const configuration = {
     'claudeInlineDiff.stepRetentionDays': P(
       'number',
       7,
-      'Keep per-step snapshots (for step revert) this many days. Unreviewed changes to files outside any project expire after the same time.',
+      'Keep per-step snapshots (for step revert) this many days. The chat\'s own file list (Claude Changes once everything is reviewed) outlives them: it keeps every file the chat changed for as long as the chat is in use. Unreviewed changes to files outside any project expire after the same time.',
       { minimum: 1 }
     ),
     'claudeInlineDiff.update': P(
@@ -294,7 +294,7 @@ Object.assign(pkg, {
   displayName: 'Claude Inline Diff',
   description:
     "Review Claude Code's edits inline, like the agent diff of Grok Build (Cursor): red removed lines between your code, green added lines, Keep/Undo per change, file or all (Cmd+Y / Cmd+N), Claude Changes list under the chat, undo.",
-  version: '0.5.1',
+  version: '0.5.2',
   publisher: 'inlinediff',
   license: 'MIT',
   private: true,

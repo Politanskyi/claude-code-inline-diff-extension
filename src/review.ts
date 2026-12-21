@@ -53,6 +53,7 @@ export class ReviewManager implements vscode.Disposable {
   entries = new Map<string, S.Entry>();
   activity: S.Activity[] = [];
   steps: S.Step[] = [];
+  private origins: S.SessionOrigin[] = [];
   /** Sessions of this window's own chats (see M.ownSessions), refreshed with the steps. */
   private own = new Set<string>();
   private shown: string | undefined;
@@ -294,9 +295,11 @@ export class ReviewManager implements vscode.Disposable {
     const steps: S.Step[] = [];
     for (const s of this.stores) steps.push(...S.loadSteps(s));
     this.steps = steps.sort((a, b) => b.ts - a.ts);
+    // What is left of steps too old to revert: each chat's first snapshot of its files (its history needs them).
+    this.origins = this.stores.flatMap((s) => S.loadOrigins(s));
     // The chat opened or written to last in this project (from the hook), also before it changed any file.
     this.shown = this.computeShown();
-    this.own = M.ownSessions(this.steps, global);
+    this.own = M.ownSessions([...this.steps, ...this.origins], global);
     if (this.shown) this.own.add(this.shown);
     const next = new Map<string, S.Entry>();
     for (const s of this.stores) {
@@ -462,8 +465,9 @@ export class ReviewManager implements vscode.Disposable {
     if (!session) return [];
     const global = S.globalStoreDir();
     const first = new Map<string, { key: string; path: string; before: string | null }>();
-    for (let i = this.steps.length - 1; i >= 0; i--) {
-      const s = this.steps[i];
+    // Oldest first: what is left of the pruned steps, then the steps still there.
+    const groups = [...this.origins, ...[...this.steps].reverse()];
+    for (const s of groups) {
       if (s.sessionId !== session) continue;
       for (const f of s.files) {
         // Claude Code's own working files (memory, plans) recorded by hooks before 1.0.7 are not the chat's changes.

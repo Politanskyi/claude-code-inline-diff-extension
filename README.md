@@ -108,7 +108,7 @@ The full guide, with every step also done by hand, updates, removal and troubles
 | `absorbUserEdits` | `true` | your own edits outside Claude's changes join the "before" text instead of showing as Claude's |
 | `confirmRejectAll` | `true` | the Undo All command / shortcut asks first (the list's Undo All always asks with its own Confirm click) |
 | `confirmDeleteCreatedFile` | `true` | ask before Undo moves a file Claude created to the trash |
-| `stepRetentionDays` | `7` | how long step snapshots (for *Revert to Before This Step*) are kept; unreviewed changes outside any project expire after the same time |
+| `stepRetentionDays` | `7` | how long step snapshots (for *Revert to Before This Step*) are kept; the chat's file list outlives them (every file the chat changed, for as long as the chat is in use); unreviewed changes outside any project expire after the same time |
 
 ## Keys
 

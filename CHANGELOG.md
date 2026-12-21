@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.2
+- Fix: in a chat older than `stepRetentionDays` (7 days by default) the Claude Changes history lost files — a list of 112 files dropped to 55 — and the +added −removed counts and Review of the remaining files quietly started from a week ago instead of from before the chat. The history was built from the per-step snapshots, and old steps are removed. Before a step goes, the first snapshot of each of its files is now kept for the chat (one per file, however long the chat), so the list, the counts and Review cover the whole chat. Single steps older than the setting still cannot be reverted, as before. What was already removed does not come back. Hook 1.0.21.
+
 ## 0.5.1
 - Fix: keep on commit missed files that a Bash command changed and committed in the same run (for example Claude asked to bump a version and commit): the commit kept them, then the run's own review, written when the run ends, put them back as Claude changes. A review now knows when its change began (the start of the Bash run), and every new review is checked against the commits made since then, not only new commits. Hook 1.0.20.
 - A keep on commit taken back with *Revert Last Keep/Undo* is remembered per review, so it is not kept again.

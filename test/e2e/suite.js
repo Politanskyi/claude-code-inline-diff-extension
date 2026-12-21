@@ -448,6 +448,35 @@ test('a second Claude edit to an open file shows up as a new change (baseline ke
   assert.strictEqual(api.review.entries.get(key).content.includes('VERSION'), false, 'baseline unchanged by a later Claude edit');
 });
 
+test("the chat's history keeps files whose steps were pruned (first snapshots)", async () => {
+  const session = api.review.currentSession();
+  assert.ok(session, 'a chat is current');
+  const store = api.review.storeDirs().find((s) => fs.existsSync(path.join(s, 'steps', session)));
+  assert.ok(store, 'the chat has steps in a store of this window');
+  const abs = path.join(WS, 'pruned-long-ago.md');
+  fs.writeFileSync(abs, '# now\nchanged by the chat weeks ago\n');
+  const origin = path.join(store, 'steps', session, 'origin');
+  fs.mkdirSync(path.join(origin, 'files'), { recursive: true });
+  fs.writeFileSync(path.join(origin, 'meta.json'), JSON.stringify({ sessionId: session }));
+  fs.writeFileSync(
+    path.join(origin, 'files', 'x.json'),
+    JSON.stringify({ path: abs, existed: true, content: '# before the chat\n', ts: 1 })
+  );
+  api.review.refresh(false);
+  const row = api.review.sessionFiles().find((f) => f.path === abs);
+  assert.ok(row, 'the file is in the chat history');
+  assert.strictEqual(row.before, '# before the chat\n', 'with its text from before the chat');
+  // A step that is still there does not replace the older snapshot.
+  const known = api.review.sessionFiles().length;
+  claudeWrite('pruned-long-ago.md', '# now\nchanged again today\n');
+  await until(() => api.review.pendingKeys().some((k) => k.endsWith('pruned-long-ago.md')), 'edit pending');
+  assert.strictEqual(api.review.sessionFiles().find((f) => f.path === abs).before, '# before the chat\n');
+  assert.strictEqual(api.review.sessionFiles().length, known, 'one row per file');
+  await vscode.commands.executeCommand('claudeInlineDiff.acceptFile', vscode.Uri.file(abs));
+  fs.rmSync(origin, { recursive: true, force: true });
+  api.review.refresh(false);
+});
+
 test('Cursor agent payloads are ignored', async () => {
   const before = api.review.entries.size;
   const abs = path.join(WS, 'cursor-agent.ts');

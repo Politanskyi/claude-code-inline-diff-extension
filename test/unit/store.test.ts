@@ -68,6 +68,35 @@ describe('store', () => {
     expect(S.loadSteps(sb.store)).toHaveLength(0);
   });
 
+  it("keeps a long chat's history when its old steps go: each file's first snapshot", () => {
+    const day = 86400_000;
+    const now = 100 * day;
+    const step = (at: number, files: Record<string, string | null>) => {
+      S.beginStep(sb.store, 'long', 'p', at);
+      for (const [p, c] of Object.entries(files)) S.recordStepFile(sb.store, 'long', p, { existed: c !== null, content: c ?? '' }, at);
+    };
+    step(now - 20 * day, { '/a': 'a0', '/only-early': 'e0' });
+    step(now - 10 * day, { '/a': 'a1', '/made': null });
+    step(now - 1 * day, { '/a': 'a2', '/late': 'l0' });
+    expect(S.loadOrigins(sb.store)).toEqual([]);
+    S.pruneSteps(sb.store, 7 * day, now);
+    expect(S.loadSteps(sb.store).map((s) => s.files.map((f) => f.path).sort())).toEqual([['/a', '/late']]);
+    const [o] = S.loadOrigins(sb.store);
+    expect(o.sessionId).toBe('long');
+    const by = Object.fromEntries(o.files.map((f) => [f.path, f.existed ? f.content : null]));
+    // /a from before the chat (not a1, the step pruned second), the file only the old steps touched, the created one.
+    expect(by).toEqual({ '/a': 'a0', '/only-early': 'e0', '/made': null });
+    expect(S.sessionStepPaths(sb.store, 'long').sort()).toEqual(['/a', '/late', '/made', '/only-early']);
+    // A later prune adds what is new and leaves the earliest snapshots alone.
+    S.pruneSteps(sb.store, 7 * day, now + 10 * day);
+    const again = Object.fromEntries(S.loadOrigins(sb.store)[0].files.map((f) => [f.path, f.content]));
+    expect(again['/a']).toBe('a0');
+    expect(again['/late']).toBe('l0');
+    // The chat's folder, origin included, goes once the chat has been idle for the retention time after that.
+    S.pruneSteps(sb.store, 7 * day, Date.now() + 8 * day);
+    expect(fs.readdirSync(path.join(sb.store, 'steps'))).toEqual([]);
+  });
+
   it('lists a prompt that changed nothing only when asked (a new chat is the current one)', () => {
     S.beginStep(sb.store, 'old', 'p1', 1000);
     S.recordStepFile(sb.store, 'old', '/a', { existed: true, content: 'c' }, 1000);
